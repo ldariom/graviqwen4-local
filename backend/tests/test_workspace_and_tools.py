@@ -1,4 +1,4 @@
-"""Pruebas de confinamiento del workspace, herramientas, diffs, revert y comandos."""
+"""Tests for workspace confinement, tools, diffs, revert, and commands."""
 
 from __future__ import annotations
 
@@ -87,12 +87,12 @@ async def test_edit_write_diff_approval_and_revert(tmp_path: Path) -> None:
     target = ws / "cfg.py"
     target.write_text("TIMEOUT = 10\n", encoding="utf-8")
 
-    # Edicion ambigua falla
+    # Ambiguous edit fails
     (ws / "dup.py").write_text("X = 1\nX = 1\n", encoding="utf-8")
     amb = json.loads(await ex.execute("edit_file", {"path": "dup.py", "target": "X = 1", "replacement": "X = 2"}))
     assert amb["ok"] is False
 
-    # Edicion valida espera aprobacion interactiva
+    # Valid edit waits for interactive approval
     async def approve_soon() -> None:
         while not any(e["type"] == "diff_proposed" for e in events):
             await asyncio.sleep(0.01)
@@ -112,7 +112,7 @@ async def test_edit_write_diff_approval_and_revert(tmp_path: Path) -> None:
     assert reverted["status"] == "reverted"
     assert target.read_text(encoding="utf-8") == "TIMEOUT = 10\n"
 
-    # write_file en modo auto crea archivo nuevo y revertirlo lo borra
+    # write_file in auto mode creates a new file and reverting it deletes it
     ex.diff_policy = "auto"
     w_res = json.loads(await ex.execute("write_file", {"path": "nuevo.txt", "content": "hola\n"}))
     assert w_res["ok"] is True
@@ -134,7 +134,7 @@ async def test_run_command_allowlist_and_approval(tmp_path: Path) -> None:
     assert ro["ok"] is True
     assert "Python" in (ro["stdout"] + ro["stderr"])
 
-    # Comando con ; requiere aprobacion humana
+    # A command with ; requires human approval
     async def approve_cmd() -> None:
         while not any(e["type"] == "command_approval_required" for e in events):
             await asyncio.sleep(0.01)
@@ -149,7 +149,7 @@ async def test_run_command_allowlist_and_approval(tmp_path: Path) -> None:
 
 
 def test_run_command_works_on_windows_selector_event_loop(tmp_path: Path) -> None:
-    """Regresion: uvicorn --reload en Windows usa SelectorEventLoop donde create_subprocess_exec falla."""
+    """Regression: uvicorn --reload on Windows uses SelectorEventLoop, where create_subprocess_exec fails."""
     ws, _st, _p, _s, _ap, _ev, ex = make_executor(tmp_path)
     loop = asyncio.SelectorEventLoop()
     try:

@@ -1,4 +1,4 @@
-"""Asegura que el paquete `app` sea importable sin importar desde que carpeta se lance pytest."""
+"""Ensure the `app` package is importable regardless of where pytest is launched."""
 
 import sys
 from pathlib import Path

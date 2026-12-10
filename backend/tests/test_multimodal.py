@@ -1,4 +1,4 @@
-"""Pruebas del pipeline multimodal (redimensionado Pillow 4K->1280px y extraccion ffmpeg)."""
+"""Multimodal pipeline tests (Pillow 4K-to-1280px resizing and ffmpeg extraction)."""
 
 from __future__ import annotations
 

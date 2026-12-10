@@ -1,4 +1,4 @@
-"""Catalogo e implementacion de herramientas confinadas al proyecto activo."""
+"""Catalog and implementation of tools confined to the active project."""
 
 from __future__ import annotations
 
@@ -45,11 +45,11 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "list_dir",
-            "description": "Lista archivos y subcarpetas dentro de una ruta relativa del proyecto.",
+            "description": "List files and subfolders at a project-relative path.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "path": {"type": "string", "description": "Ruta relativa (por defecto '.')."}
+                    "path": {"type": "string", "description": "Relative path (default '.')."}
                 },
                 "required": ["path"],
             },
@@ -59,12 +59,12 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "find_files",
-            "description": "Busca archivos que coincidan con un patron glob dentro del proyecto.",
+            "description": "Find files matching a glob pattern inside the project.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "pattern": {"type": "string", "description": "Patron glob, ej. '**/*.py'."},
-                    "path": {"type": "string", "description": "Subdirectorio base (por defecto '.')."},
+                    "pattern": {"type": "string", "description": "Glob pattern, e.g. '**/*.py'."},
+                    "path": {"type": "string", "description": "Base subdirectory (default '.')."},
                 },
                 "required": ["pattern"],
             },
@@ -74,12 +74,12 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "grep_search",
-            "description": "Busca texto o expresion regular en el codigo del proyecto usando ripgrep.",
+            "description": "Search project code for text or a regular expression using ripgrep.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "query": {"type": "string", "description": "Texto o regex a buscar."},
-                    "path": {"type": "string", "description": "Ruta relativa o archivo donde buscar (por defecto '.')."},
+                    "query": {"type": "string", "description": "Text or regex to search for."},
+                    "path": {"type": "string", "description": "Relative path or file to search (default '.')."},
                 },
                 "required": ["query"],
             },
@@ -89,13 +89,13 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "read_file",
-            "description": "Lee un rango acotado de lineas de un archivo del proyecto.",
+            "description": "Read a bounded line range from a project file.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "path": {"type": "string", "description": "Ruta relativa del archivo."},
-                    "start_line": {"type": "integer", "description": "Linea inicial 1-based (por defecto 1)."},
-                    "end_line": {"type": "integer", "description": "Linea final inclusiva (por defecto 200)."},
+                    "path": {"type": "string", "description": "Relative file path."},
+                    "start_line": {"type": "integer", "description": "1-based first line (default 1)."},
+                    "end_line": {"type": "integer", "description": "Inclusive last line (default 200)."},
                 },
                 "required": ["path"],
             },
@@ -105,13 +105,13 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "edit_file",
-            "description": "Reemplaza un bloque exacto y unico de texto en un archivo existente generando un diff.",
+            "description": "Replace one exact, unique text block in an existing file and generate a diff.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "path": {"type": "string", "description": "Ruta relativa del archivo."},
-                    "target": {"type": "string", "description": "Texto exacto actual (debe aparecer una unica vez)."},
-                    "replacement": {"type": "string", "description": "Texto nuevo que lo sustituye."},
+                    "path": {"type": "string", "description": "Relative file path."},
+                    "target": {"type": "string", "description": "Exact existing text (must occur once)."},
+                    "replacement": {"type": "string", "description": "Replacement text."},
                 },
                 "required": ["path", "target", "replacement"],
             },
@@ -121,12 +121,12 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "write_file",
-            "description": "Crea o sobrescribe un archivo dentro del proyecto generando un diff revisable.",
+            "description": "Create or overwrite a project file and generate a reviewable diff.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "path": {"type": "string", "description": "Ruta relativa del archivo."},
-                    "content": {"type": "string", "description": "Contenido completo del archivo."},
+                    "path": {"type": "string", "description": "Relative file path."},
+                    "content": {"type": "string", "description": "Full file contents."},
                 },
                 "required": ["path", "content"],
             },
@@ -136,12 +136,12 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "run_command",
-            "description": "Ejecuta un comando en PowerShell dentro del directorio del proyecto (sujeto a aprobacion si modifica estado).",
+            "description": "Run a PowerShell command in the project directory (approval required for state changes).",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "command": {"type": "string", "description": "Comando de PowerShell a ejecutar."},
-                    "cwd": {"type": "string", "description": "Subcarpeta relativa donde ejecutar (por defecto '.')."},
+                    "command": {"type": "string", "description": "PowerShell command to run."},
+                    "cwd": {"type": "string", "description": "Relative subfolder in which to run (default '.')."},
                 },
                 "required": ["command"],
             },
@@ -151,13 +151,13 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "save_artifact",
-            "description": "Guarda un plan, analisis o documento Markdown en los artefactos de la sesion.",
+            "description": "Save a Markdown plan, analysis, or document as a session artifact.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "filename": {"type": "string", "description": "Nombre del archivo .md, ej. 'plan.md'."},
-                    "title": {"type": "string", "description": "Titulo legible del artefacto."},
-                    "content": {"type": "string", "description": "Contenido en formato Markdown."},
+                    "filename": {"type": "string", "description": "Markdown filename, e.g. 'plan.md'."},
+                    "title": {"type": "string", "description": "Human-readable artifact title."},
+                    "content": {"type": "string", "description": "Markdown content."},
                 },
                 "required": ["filename", "title", "content"],
             },
@@ -170,7 +170,7 @@ PLAN_TOOLS_SCHEMA = [t for t in TOOLS_SCHEMA if t["function"]["name"] in READONL
 
 
 def is_readonly_command(command: str) -> bool:
-    """Determina de forma estricta si un comando PowerShell es de solo lectura sin encadenamientos."""
+    """Strictly determine whether a PowerShell command is read-only and unchained."""
     stripped = (command or "").strip()
     if not stripped or SHELL_META_RE.search(stripped):
         return False
@@ -204,16 +204,16 @@ def _unified_diff(rel_path: str, old: str, new: str) -> str:
         tofile=f"b/{rel_path}",
     )
     text = "".join(diff_lines)
-    return text if text else "(sin cambios)"
+    return text if text else "(no changes)"
 
 
 def apply_diff_on_disk(storage: Storage, project_root: Path, diff_id: str) -> dict[str, Any]:
-    """Aplica en disco un diff pendiente y actualiza su estado en SQLite."""
+    """Apply a pending diff to disk and update its SQLite status."""
     diff = storage.get_diff(diff_id)
     if not diff:
-        raise KeyError(f"Diff no encontrado: {diff_id}")
+        raise KeyError(f"Diff not found: {diff_id}")
     if diff["status"] != "pending":
-        raise ValueError(f"Solo se pueden aplicar diffs en estado 'pending' (actual: {diff['status']})")
+        raise ValueError(f"Diffs can only be applied in 'pending' status (current: {diff['status']})")
 
     target_path = resolve_safe_path(project_root, diff["rel_path"])
     target_path.parent.mkdir(parents=True, exist_ok=True)
@@ -228,7 +228,7 @@ BACKEND_VENV_DIR = (Path(__file__).resolve().parents[1] / ".venv").resolve()
 
 
 def _clean_child_env() -> dict[str, str]:
-    """Elimina el .venv interno de Qwen4 de PATH y VIRTUAL_ENV para no contaminar proyectos del usuario."""
+    """Remove the internal Qwen4 .venv from PATH and VIRTUAL_ENV so user projects are not affected."""
     env = os.environ.copy()
     venv_str = str(BACKEND_VENV_DIR).lower()
 
@@ -255,10 +255,10 @@ def execute_powershell_command(
     command: str,
     timeout_s: int = 60,
 ) -> tuple[int, str, str]:
-    """Ejecuta PowerShell de forma sincrona (compatible con cualquier event loop en Windows)."""
+    """Run PowerShell synchronously (compatible with any Windows event loop)."""
     cwd_path = resolve_safe_path(project_root, cwd_rel)
     if not cwd_path.exists() or not cwd_path.is_dir():
-        return -1, "", f"Directorio de trabajo invalido: {cwd_rel}"
+        return -1, "", f"Invalid working directory: {cwd_rel}"
 
     wrapped_cmd = f"[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; {command}"
     try:
@@ -270,7 +270,7 @@ def execute_powershell_command(
             timeout=timeout_s,
         )
     except subprocess.TimeoutExpired:
-        return -1, "", f"Timeout ejecutando comando tras {timeout_s}s."
+        return -1, "", f"Command timed out after {timeout_s}s."
 
     stdout = proc.stdout.decode("utf-8", errors="replace")
     stderr = proc.stderr.decode("utf-8", errors="replace")
@@ -278,12 +278,12 @@ def execute_powershell_command(
 
 
 def revert_diff_on_disk(storage: Storage, project_root: Path, diff_id: str) -> dict[str, Any]:
-    """Revierte en disco un diff previamente aplicado."""
+    """Revert a previously applied diff on disk."""
     diff = storage.get_diff(diff_id)
     if not diff:
-        raise KeyError(f"Diff no encontrado: {diff_id}")
+        raise KeyError(f"Diff not found: {diff_id}")
     if diff["status"] != "approved":
-        raise ValueError(f"Solo se pueden revertir diffs en estado 'approved' (actual: {diff['status']})")
+        raise ValueError(f"Diffs can only be reverted in 'approved' status (current: {diff['status']})")
 
     target_path = resolve_safe_path(project_root, diff["rel_path"])
     if diff["existed_before"]:
@@ -299,7 +299,7 @@ def revert_diff_on_disk(storage: Storage, project_root: Path, diff_id: str) -> d
 
 
 class ToolExecutor:
-    """Ejecuta herramientas del agente garantizando confinamiento, diffs y aprobaciones."""
+    """Run agent tools with workspace confinement, diffs, and approvals."""
 
     def __init__(
         self,
@@ -331,7 +331,7 @@ class ToolExecutor:
             return json.dumps(
                 {
                     "ok": False,
-                    "error": f"La herramienta '{name}' esta bloqueada en modo 'plan'. Solo se permiten herramientas de lectura y save_artifact.",
+                    "error": f"Tool '{name}' is blocked in plan mode. Only read-only tools and save_artifact are allowed.",
                 },
                 ensure_ascii=False,
             )
@@ -348,7 +348,7 @@ class ToolExecutor:
         }
         handler = handlers.get(name)
         if not handler:
-            return json.dumps({"ok": False, "error": f"Herramienta desconocida: {name}"}, ensure_ascii=False)
+            return json.dumps({"ok": False, "error": f"Unknown tool: {name}"}, ensure_ascii=False)
 
         try:
             result = await handler(args)
@@ -361,7 +361,7 @@ class ToolExecutor:
     async def _list_dir(self, args: dict[str, Any]) -> dict[str, Any]:
         target = resolve_safe_path(self.project_root, str(args.get("path", ".")))
         if not target.exists() or not target.is_dir():
-            return {"ok": False, "error": f"No es un directorio valido: {args.get('path', '.')}"}
+            return {"ok": False, "error": f"Not a valid directory: {args.get('path', '.')}"}
         items = []
         for entry in sorted(target.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower())):
             if entry.name in IGNORED_DIRS:
@@ -382,7 +382,7 @@ class ToolExecutor:
         pattern = str(args.get("pattern", "*")).strip() or "*"
         base = resolve_safe_path(self.project_root, str(args.get("path", ".")))
         if not base.exists() or not base.is_dir():
-            return {"ok": False, "error": f"Directorio base invalido: {args.get('path', '.')}"}
+            return {"ok": False, "error": f"Invalid base directory: {args.get('path', '.')}"}
 
         matches: list[str] = []
         for candidate in base.rglob(pattern):
@@ -398,10 +398,10 @@ class ToolExecutor:
     async def _grep_search(self, args: dict[str, Any]) -> dict[str, Any]:
         query = str(args.get("query", ""))
         if not query:
-            return {"ok": False, "error": "El parametro 'query' no puede estar vacio."}
+            return {"ok": False, "error": "The 'query' parameter cannot be empty."}
         target = resolve_safe_path(self.project_root, str(args.get("path", ".")))
         if not target.exists():
-            return {"ok": False, "error": f"Ruta no encontrada: {args.get('path', '.')}"}
+            return {"ok": False, "error": f"Path not found: {args.get('path', '.')}"}
 
         rg_bin = resolve_rg_binary()
         if rg_bin:
@@ -427,7 +427,7 @@ class ToolExecutor:
                 timeout=20,
             )
             if proc.returncode not in (0, 1):
-                return {"ok": False, "error": proc.stderr.strip() or "Error ejecutando ripgrep"}
+                return {"ok": False, "error": proc.stderr.strip() or "Error running ripgrep"}
             lines = proc.stdout.splitlines()[:100]
             rel_lines = []
             root_prefix = str(self.project_root) + "\\"
@@ -437,7 +437,7 @@ class ToolExecutor:
                 rel_lines.append(cleaned)
             return {"ok": True, "engine": "ripgrep", "matches": len(rel_lines), "output": _truncate("\n".join(rel_lines))}
 
-        # Fallback puro Python si rg no estuviera disponible
+        # Pure-Python fallback when rg is unavailable
         regex = re.compile(query)
         hits: list[str] = []
         files = [target] if target.is_file() else [p for p in target.rglob("*") if p.is_file()]
@@ -461,7 +461,7 @@ class ToolExecutor:
     async def _read_file(self, args: dict[str, Any]) -> dict[str, Any]:
         target = resolve_safe_path(self.project_root, str(args.get("path", "")))
         if not target.exists() or not target.is_file():
-            return {"ok": False, "error": f"Archivo no encontrado: {args.get('path', '')}"}
+            return {"ok": False, "error": f"File not found: {args.get('path', '')}"}
         start_line = max(1, int(args.get("start_line") or 1))
         end_line = max(start_line, int(args.get("end_line") or (start_line + 199)))
         if (end_line - start_line + 1) > 400:
@@ -522,7 +522,7 @@ class ToolExecutor:
         if not approved:
             self.storage.update_diff_status(diff_row["id"], "rejected")
             await self.emit_event({"type": "diff_rejected", "diff_id": diff_row["id"], "rel_path": rel_path})
-            return {"ok": False, "applied": False, "diff_id": diff_row["id"], "error": "Cambio rechazado por el usuario."}
+            return {"ok": False, "applied": False, "diff_id": diff_row["id"], "error": "Change rejected by the user."}
 
         target_path.parent.mkdir(parents=True, exist_ok=True)
         target_path.write_text(new_content, encoding="utf-8")
@@ -533,18 +533,18 @@ class ToolExecutor:
     async def _edit_file(self, args: dict[str, Any]) -> dict[str, Any]:
         target_path = resolve_safe_path(self.project_root, str(args.get("path", "")))
         if not target_path.exists() or not target_path.is_file():
-            return {"ok": False, "error": f"Archivo no encontrado: {args.get('path', '')}"}
+            return {"ok": False, "error": f"File not found: {args.get('path', '')}"}
         target_str = str(args.get("target", ""))
         replacement = str(args.get("replacement", ""))
         if not target_str:
-            return {"ok": False, "error": "'target' no puede estar vacio."}
+            return {"ok": False, "error": "'target' cannot be empty."}
 
         original = target_path.read_text(encoding="utf-8", errors="replace")
         occurrences = original.count(target_str)
         if occurrences == 0:
-            return {"ok": False, "error": "No se encontro el bloque 'target' exacto en el archivo. Usa read_file primero."}
+            return {"ok": False, "error": "The exact 'target' block was not found in the file. Use read_file first."}
         if occurrences > 1:
-            return {"ok": False, "error": f"El bloque 'target' aparece {occurrences} veces; incluye mas contexto para que sea unico."}
+            return {"ok": False, "error": f"The 'target' block occurs {occurrences} times; include more context to make it unique."}
 
         updated = original.replace(target_str, replacement, 1)
         rel_path = target_path.relative_to(self.project_root).as_posix()
@@ -573,10 +573,10 @@ class ToolExecutor:
     async def _run_command(self, args: dict[str, Any]) -> dict[str, Any]:
         command = str(args.get("command", "")).strip()
         if not command:
-            return {"ok": False, "error": "El comando no puede estar vacio."}
+            return {"ok": False, "error": "The command cannot be empty."}
         cwd_path = resolve_safe_path(self.project_root, str(args.get("cwd", ".")))
         if not cwd_path.exists() or not cwd_path.is_dir():
-            return {"ok": False, "error": f"Directorio de trabajo invalido: {args.get('cwd', '.')}"}
+            return {"ok": False, "error": f"Invalid working directory: {args.get('cwd', '.')}"}
         cwd_rel = cwd_path.relative_to(self.project_root).as_posix() if cwd_path != self.project_root else "."
 
         readonly = is_readonly_command(command)
@@ -602,7 +602,7 @@ class ToolExecutor:
             if not approved:
                 self.storage.update_command_approval(approval_row["id"], status="rejected")
                 await self.emit_event({"type": "command_rejected", "approval_id": approval_row["id"]})
-                return {"ok": False, "error": "Ejecucion de comando rechazada por el usuario."}
+                return {"ok": False, "error": "Command execution rejected by the user."}
             self.storage.update_command_approval(approval_row["id"], status="approved")
 
         try:

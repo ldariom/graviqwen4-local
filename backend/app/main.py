@@ -1,4 +1,4 @@
-"""Aplicacion FastAPI principal del orquestador Qwen4 Local Antigravity."""
+"""Main FastAPI application for the Qwen4 Local Antigravity orchestrator."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ from .workspace import WorkspaceSecurityError, get_file_tree, git_status_summary
 
 
 class WebSocketHub:
-    """Difunde eventos de sesion a todos los clientes WebSocket suscritos."""
+    """Broadcast session events to all subscribed WebSocket clients."""
 
     def __init__(self) -> None:
         self._connections: dict[str, set[WebSocket]] = {}
@@ -133,7 +133,7 @@ def create_app(
         if path and path.strip():
             candidate = Path(path.strip()).expanduser()
             if not candidate.exists() or not candidate.is_dir():
-                raise HTTPException(status_code=400, detail=f"La carpeta no existe: {path}")
+                raise HTTPException(status_code=400, detail=f"Folder does not exist: {path}")
             target = candidate.resolve()
         else:
             docs = home_dir / "Documents"
@@ -149,7 +149,7 @@ def create_app(
                 except OSError:
                     continue
         except OSError as exc:
-            raise HTTPException(status_code=403, detail=f"No se puede leer la carpeta: {exc}") from exc
+            raise HTTPException(status_code=403, detail=f"Cannot read folder: {exc}") from exc
 
         parent_path = str(target.parent) if target.parent != target else None
         return {
@@ -165,7 +165,7 @@ def create_app(
     def create_or_open_project(body: ProjectCreate) -> ProjectOut:
         p = Path(body.root_path).expanduser()
         if not p.exists() or not p.is_dir():
-            raise HTTPException(status_code=400, detail=f"La carpeta no existe: {body.root_path}")
+            raise HTTPException(status_code=400, detail=f"Folder does not exist: {body.root_path}")
         resolved = str(p.resolve())
         proj = storage.create_or_get_project(resolved, body.name)
         proj["git"] = git_status_summary(Path(resolved))
@@ -184,7 +184,7 @@ def create_app(
     def project_tree(project_id: str, max_depth: int = 4) -> dict[str, Any]:
         proj = storage.get_project(project_id)
         if not proj:
-            raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+            raise HTTPException(status_code=404, detail="Project not found")
         root = Path(proj["root_path"])
         return {"project_id": project_id, "entries": get_file_tree(root, max_depth=max_depth)}
 
@@ -192,13 +192,13 @@ def create_app(
     def read_project_file(project_id: str, path: str) -> dict[str, Any]:
         proj = storage.get_project(project_id)
         if not proj:
-            raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+            raise HTTPException(status_code=404, detail="Project not found")
         try:
             target = resolve_safe_path(Path(proj["root_path"]), path)
         except WorkspaceSecurityError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         if not target.exists() or not target.is_file():
-            raise HTTPException(status_code=404, detail="Archivo no encontrado")
+            raise HTTPException(status_code=404, detail="File not found")
         content = target.read_text(encoding="utf-8", errors="replace")
         return {"path": path, "content": content}
 
@@ -206,20 +206,20 @@ def create_app(
     @app.post("/api/projects/{project_id}/sessions")
     def create_session(project_id: str, body: SessionCreate) -> dict[str, Any]:
         if not storage.get_project(project_id):
-            raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+            raise HTTPException(status_code=404, detail="Project not found")
         return storage.create_session(project_id, body.title, body.mode, body.reasoning_effort)
 
     @app.get("/api/projects/{project_id}/sessions")
     def list_sessions(project_id: str) -> list[dict[str, Any]]:
         if not storage.get_project(project_id):
-            raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+            raise HTTPException(status_code=404, detail="Project not found")
         return storage.list_sessions(project_id)
 
     @app.get("/api/sessions/{session_id}")
     def get_session_detail(session_id: str) -> dict[str, Any]:
         sess = storage.get_session(session_id)
         if not sess:
-            raise HTTPException(status_code=404, detail="Sesion no encontrada")
+            raise HTTPException(status_code=404, detail="Session not found")
         return {
             "session": sess,
             "messages": storage.list_messages(session_id),
@@ -232,9 +232,9 @@ def create_app(
     @app.post("/api/sessions/{session_id}/messages")
     async def run_chat_turn(session_id: str, body: ChatTurnRequest) -> dict[str, Any]:
         if not storage.get_session(session_id):
-            raise HTTPException(status_code=404, detail="Sesion no encontrada")
+            raise HTTPException(status_code=404, detail="Session not found")
         if orchestrator.is_running(session_id):
-            raise HTTPException(status_code=409, detail="La sesion ya tiene una ejecucion activa")
+            raise HTTPException(status_code=409, detail="The session already has an active run")
 
         async def emit(ev: dict[str, Any]) -> None:
             await hub.broadcast(session_id, ev)
@@ -264,7 +264,7 @@ def create_app(
 
         proj = storage.get_project(diff["project_id"])
         if not proj:
-            raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+            raise HTTPException(status_code=404, detail="Project not found")
         updated = apply_diff_on_disk(storage, Path(proj["root_path"]), diff_id)
         await hub.broadcast(diff["session_id"], {"type": "diff_applied", "diff": updated})
         return {"ok": True, "resolved_live": False, "diff": updated}
@@ -286,7 +286,7 @@ def create_app(
 
         proj = storage.get_project(item["project_id"])
         if not proj:
-            raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+            raise HTTPException(status_code=404, detail="Project not found")
         storage.update_command_approval(approval_id, status="approved")
         try:
             exit_code, stdout, stderr = await asyncio.to_thread(
@@ -320,7 +320,7 @@ def create_app(
             raise HTTPException(status_code=404, detail="Diff no encontrado")
         proj = storage.get_project(diff["project_id"])
         if not proj:
-            raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+            raise HTTPException(status_code=404, detail="Project not found")
         try:
             updated = revert_diff_on_disk(storage, Path(proj["root_path"]), diff_id)
             return {"ok": True, "diff": updated}
@@ -341,7 +341,7 @@ def create_app(
         max_frames: int = Form(12),
     ) -> dict[str, Any]:
         if not storage.get_project(project_id):
-            raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+            raise HTTPException(status_code=404, detail="Project not found")
 
         raw_bytes = await file.read()
         orig_name = Path(file.filename or "upload.bin").name
@@ -433,7 +433,7 @@ def create_app(
                 action = msg.get("action")
                 if action == "start_turn":
                     if orchestrator.is_running(session_id):
-                        await ws.send_json({"type": "error", "detail": "Ya hay una ejecucion activa"})
+                        await ws.send_json({"type": "error", "detail": "An execution is already active"})
                         continue
                     req = ChatTurnRequest(
                         content=str(msg.get("content", "")),

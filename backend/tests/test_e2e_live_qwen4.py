@@ -1,8 +1,9 @@
-"""Prueba E2E real con llama-server (Qwen4-35B-A3B UD-IQ3_XXS MTP OFF) y nuestro backend FastAPI."""
+"""Live E2E test with llama-server (active Qwen4-35B-A3B profile, MTP off) and the FastAPI backend."""
 
 from __future__ import annotations
 
 import asyncio
+import functools
 import io
 import json
 import os
@@ -14,17 +15,17 @@ import httpx
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
-from app.config import Settings
+from app.config import Settings, resolve_profile_path
 from app.main import create_app
+from app.tools import execute_powershell_command
 
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("RUN_LIVE_QWEN4") != "1",
-    reason="Ejecutar con RUN_LIVE_QWEN4=1 para validar inferencia real con llama-server.",
+    reason="Set RUN_LIVE_QWEN4=1 to validate real inference with llama-server.",
 )
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
-PROFILE_PATH = ROOT_DIR / "config" / "llama_profile.json"
 LIVE_PORT = 8089
 
 
@@ -68,7 +69,7 @@ def start_live_llama_server(profile: dict) -> tuple[subprocess.Popen[bytes], obj
         while time.monotonic() < deadline:
             if proc.poll() is not None:
                 log_file.close()
-                raise RuntimeError(f"llama-server salio con codigo {proc.returncode}")
+                raise RuntimeError(f"llama-server exited with code {proc.returncode}")
             try:
                 if client.get(f"http://127.0.0.1:{LIVE_PORT}/health").status_code == 200:
                     return proc, log_file
@@ -78,7 +79,7 @@ def start_live_llama_server(profile: dict) -> tuple[subprocess.Popen[bytes], obj
     proc.terminate()
     proc.wait(timeout=8)
     log_file.close()
-    raise TimeoutError("Timeout esperando /health en llama-server E2E")
+    raise TimeoutError("Timed out waiting for /health in llama-server E2E")
 
 
 def make_4k_traceback_png() -> bytes:
@@ -104,7 +105,12 @@ def make_4k_traceback_png() -> bytes:
 
 
 async def test_live_qwen4_agent_fixes_bug_runs_pytest_and_reads_4k_image(tmp_path: Path) -> None:
-    profile = json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
+    # The agent runs `python -m pytest` in the user environment, not the backend .venv.
+    code, _out, _err = execute_powershell_command(tmp_path, ".", "python -m pytest --version", timeout_s=30)
+    if code != 0:
+        pytest.skip("The PATH Python lacks pytest (python -m pip install pytest), so the agent cannot validate its fix.")
+
+    profile = json.loads(resolve_profile_path().read_text(encoding="utf-8"))
     proc, log_file = start_live_llama_server(profile)
     try:
         ws = tmp_path / "mini_repo"
@@ -120,7 +126,7 @@ async def test_live_qwen4_agent_fixes_bug_runs_pytest_and_reads_4k_image(tmp_pat
             llama_base_url=f"http://127.0.0.1:{LIVE_PORT}",
             db_path=tmp_path / "e2e.sqlite",
             uploads_dir=tmp_path / "uploads",
-            ctx_size=32768,
+            ctx_size=int(profile.get("ctx_size", 32768)),
             compaction_threshold=0.75,
             max_iterations=12,
             default_image_max_px=1280,
@@ -129,19 +135,22 @@ async def test_live_qwen4_agent_fixes_bug_runs_pytest_and_reads_4k_image(tmp_pat
             profile=profile,
         )
         app = create_app(settings=cfg)
+        # No one approves manually here: a command outside the allowlist should fail in seconds, not after 10 minutes.
+        approvals = app.state.approvals
+        approvals.wait_for_command = functools.partial(approvals.wait_for_command, timeout_s=15.0)
 
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://testserver", timeout=240.0) as client:
             proj = (await client.post("/api/projects", json={"root_path": str(ws)})).json()
             sess = (await client.post(f"/api/projects/{proj['id']}/sessions", json={"title": "e2e"})).json()
 
-            # Turno 1: corregir calc.py y validar con pytest
+            # Turn 1: fix calc.py and validate with pytest
             turn1 = await client.post(
                 f"/api/sessions/{sess['id']}/messages",
                 json={
                     "content": (
-                        "Inspecciona el proyecto, encuentra el bug en `calc.py` para que `test_calc.py` pase, "
-                        "corrige `calc.py` con `edit_file` y ejecuta `python -m pytest` con `run_command` para confirmar que pasa."
+                        "Inspect the project and find the bug in `calc.py` so that `test_calc.py` passes; "
+                        "fix `calc.py` with `edit_file` and run `python -m pytest` with `run_command` to confirm it passes."
                     ),
                     "mode": "execute",
                     "reasoning_effort": "low",
@@ -153,14 +162,14 @@ async def test_live_qwen4_agent_fixes_bug_runs_pytest_and_reads_4k_image(tmp_pat
             fixed_code = (ws / "calc.py").read_text(encoding="utf-8")
             assert "a + b" in fixed_code, f"calc.py no fue corregido: {fixed_code}"
 
-            # Verificar que python -m pytest realmente paso en la sesion
+            # Verify that python -m pytest actually passed in the session
             detail = (await client.get(f"/api/sessions/{sess['id']}")).json()
             assert any(
                 c["exit_code"] == 0 and "pytest" in c["command"]
                 for c in detail["command_approvals"]
             )
 
-            # Turno 2: subir captura 4K y verificar lectura multimodal via backend
+            # Turn 2: upload a 4K screenshot and verify multimodal reading through the backend
             png_bytes = make_4k_traceback_png()
             upload = await client.post(
                 "/api/uploads/media",
@@ -174,7 +183,7 @@ async def test_live_qwen4_agent_fixes_bug_runs_pytest_and_reads_4k_image(tmp_pat
             turn2 = await client.post(
                 f"/api/sessions/{sess['id']}/messages",
                 json={
-                    "content": "Lee la captura adjunta y dime exactamente: archivo, linea y error.",
+                    "content": "Read the attached screenshot and identify the exact file, line, and error.",
                     "mode": "execute",
                     "reasoning_effort": "low",
                     "attachments": [att["id"]],

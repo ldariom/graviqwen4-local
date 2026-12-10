@@ -1,4 +1,4 @@
-"""Gestion confinada del workspace unico: validacion de rutas, arbol, Git y reglas."""
+"""Confined single-workspace management: path validation, tree, Git, and rules."""
 
 from __future__ import annotations
 
@@ -25,35 +25,35 @@ IGNORED_DIRS = {
 
 
 class WorkspaceSecurityError(ValueError):
-    """Error lanzado cuando una operacion intenta salir de la carpeta raiz del proyecto."""
+    """Error raised when an operation tries to leave the project root."""
 
 
 def resolve_safe_path(root: Path, rel_or_subpath: str) -> Path:
-    """Valida que una ruta relativa o subruta permanezca estrictamente confinada en `root`."""
+    """Validate that a relative path or subpath stays strictly confined to `root`."""
     raw = (rel_or_subpath or ".").strip()
     candidate = Path(raw)
     if candidate.is_absolute():
-        # Solo permitir rutas absolutas si ya apuntan estrictamente dentro de root
+        # Allow absolute paths only when they already point strictly inside root
         resolved_root = root.resolve()
         resolved_cand = candidate.resolve()
         if not resolved_cand.is_relative_to(resolved_root):
-            raise WorkspaceSecurityError(f"Acceso denegado fuera del proyecto: {raw}")
+            raise WorkspaceSecurityError(f"Access denied outside the project: {raw}")
         return resolved_cand
 
     resolved_root = root.resolve()
-    # Verificar tanto la ruta normalizada como la resuelta (symlinks / junctions)
+    # Check both normalized and resolved paths (symlinks / junctions)
     joined = Path(os.path.normpath(str(resolved_root / candidate)))
     if not joined.is_relative_to(resolved_root):
         raise WorkspaceSecurityError(f"Path traversal detectado: {raw}")
 
     resolved_target = joined.resolve()
     if not resolved_target.is_relative_to(resolved_root):
-        raise WorkspaceSecurityError(f"Symlink fuera del proyecto detectado: {raw}")
+        raise WorkspaceSecurityError(f"Symlink outside the project detected: {raw}")
     return resolved_target
 
 
 def get_file_tree(root: Path, max_depth: int = 4, max_entries: int = 400) -> list[dict[str, Any]]:
-    """Devuelve un arbol ligero de archivos y carpetas filtrando directorios ruidosos."""
+    """Return a lightweight file and folder tree, filtering noisy directories."""
     resolved_root = root.resolve()
     entries: list[dict[str, Any]] = []
 
@@ -88,7 +88,7 @@ def get_file_tree(root: Path, max_depth: int = 4, max_entries: int = 400) -> lis
 
 
 def read_project_rules(root: Path, max_chars: int = 6000) -> str:
-    """Lee AGENTS.md del proyecto activo si existe para incluirlo en el prefijo del sistema."""
+    """Read the active project AGENTS.md, if present, for the system prefix."""
     agents_file = root / "AGENTS.md"
     if not agents_file.exists() or not agents_file.is_file():
         return ""
@@ -102,7 +102,7 @@ def read_project_rules(root: Path, max_chars: int = 6000) -> str:
 
 
 def git_status_summary(root: Path) -> dict[str, Any]:
-    """Resumen ligero de estado Git del proyecto activo."""
+    """Lightweight Git status summary for the active project."""
     try:
         check = subprocess.run(
             ["git", "-C", str(root), "rev-parse", "--is-inside-work-tree"],

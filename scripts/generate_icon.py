@@ -1,4 +1,4 @@
-"""Genera un icono multi-resolucion .ico para Qwen4 Local Antigravity."""
+"""Generate a multi-resolution .ico icon for Qwen4 Local Antigravity."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ def main() -> int:
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
 
-    # Fondo redondeado estilo IDE oscuro (#0F172A) con borde sutil (#334155)
+    # Rounded dark IDE-style background (#0F172A) with a subtle border (#334155)
     pad = 24
     draw.rounded_rectangle(
         [pad, pad, size - pad, size - pad],
@@ -66,7 +66,7 @@ def main() -> int:
     ty = (size - th) / 2 - bbox[1] - 6
     draw.text((tx, ty), text, fill=(241, 245, 249, 255), font=font)
 
-    # Punto luminoso cian en la esquina superior derecha del anillo
+    # Glowing cyan dot in the upper-right corner of the ring
     draw.ellipse([360, 96, 404, 140], fill=(56, 189, 248, 255))
 
     OUT_ICO.parent.mkdir(parents=True, exist_ok=True)

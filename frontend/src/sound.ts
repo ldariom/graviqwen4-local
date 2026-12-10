@@ -19,7 +19,7 @@ export function unlockAudio(): void {
   try {
     getAudioContext();
   } catch {
-    // Ignorar si el navegador bloquea AudioContext
+    // Ignore when the browser blocks AudioContext
   }
 }
 
@@ -46,7 +46,7 @@ function playNotes(
       osc.stop(now + n.startOffset + n.duration + 0.02);
     }
   } catch {
-    // Ignorar errores de reproduccion en entornos sin audio
+    // Ignore playback errors in environments without audio
   }
 }
 

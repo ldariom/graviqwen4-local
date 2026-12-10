@@ -1,4 +1,4 @@
-"""Esquemas Pydantic v2 para la API REST y eventos WebSocket."""
+"""Pydantic v2 schemas for REST API and WebSocket events."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ class ProjectOut(BaseModel):
 
 
 class SessionCreate(BaseModel):
-    title: str = "Nueva sesion"
+    title: str = "New session"
     mode: AgentMode = "execute"
     reasoning_effort: ReasoningEffort = "low"
 

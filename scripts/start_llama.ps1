@@ -1,29 +1,47 @@
 <#
 .SYNOPSIS
-Arranca llama-server.exe localmente con el perfil calibrado de Qwen4-35B-A3B (UD-IQ3_XXS + mmproj-F16).
-Pensado para ejecutarse manualmente en una terminal externa.
+Start llama-server.exe locally with the calibrated Qwen4-35B-A3B profile (model + mmproj-F16).
+Designed to run manually in an external terminal.
 
-Nota de Fase 0: con --n-cpu-moe 28 en RTX 5070 Ti (16 GB VRAM), MTP OFF rinde 63.51 tok/s
-frente a 58.86 tok/s con MTP ON, ahorrando ~1.2 GB de VRAM y ~1.2+ GB de RAM.
-Por ello MTP viene desactivado por defecto y se habilita opcionalmente con -EnableMtp.
+Read the model and parameters from the active profile: config/llama_profile.local.json if present
+(machine-specific profile generated with calibrate_vram.py --profile-out), otherwise the reference profile
+config/llama_profile.json (UD-IQ3_XXS on RTX 5070 Ti). Explicit parameters take priority.
+
+Phase 0 note: with --n-cpu-moe 28 on RTX 5070 Ti (16 GB VRAM), MTP OFF achieves 63.51 tok/s
+versus 58.86 tok/s with MTP on, saving ~1.2 GB VRAM and more than 1.2 GB RAM.
+Therefore MTP is disabled in the reference profile and can be enabled with -EnableMtp
+or with "mtp_enabled": true in the profile.
 #>
 param(
-    [int]$ContextSize = 32768,
-    [int]$Port = 8080,
-    [int]$NCpuMoe = 28,
-    [string]$BindHost = "127.0.0.1",
+    [int]$ContextSize = 0,
+    [int]$Port = 0,
+    [int]$NCpuMoe = -1,
+    [string]$BindHost = "",
     [switch]$EnableMtp
 )
 
 $ErrorActionPreference = "Stop"
 
-$llamaExe = "C:\tools\llama.cpp\llama-server.exe"
-$modelPath = "C:\models\qwen4\UD-IQ3_XXS\Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf"
-$mmprojPath = "C:\models\qwen4\mmproj-F16.gguf"
+$configDir = Join-Path $PSScriptRoot "..\config"
+$profilePath = Join-Path $configDir "llama_profile.local.json"
+if (-not (Test-Path $profilePath)) { $profilePath = Join-Path $configDir "llama_profile.json" }
+$llamaProfile = Get-Content -Raw -Encoding UTF8 $profilePath | ConvertFrom-Json
 
-if (-not (Test-Path $llamaExe)) { throw "No existe $llamaExe. Ejecuta scripts/setup_env.ps1 primero." }
-if (-not (Test-Path $modelPath)) { throw "No existe $modelPath. Ejecuta scripts/setup_env.ps1 primero." }
-if (-not (Test-Path $mmprojPath)) { throw "No existe $mmprojPath. Ejecuta scripts/setup_env.ps1 primero." }
+$llamaExe = $llamaProfile.llama_server_exe
+$modelPath = $llamaProfile.model_path
+$mmprojPath = $llamaProfile.mmproj_path
+if ($ContextSize -le 0) { $ContextSize = [int]$llamaProfile.ctx_size }
+if ($Port -le 0) { $Port = [int]$llamaProfile.port }
+if ($NCpuMoe -lt 0) { $NCpuMoe = [int]$llamaProfile.n_cpu_moe }
+if (-not $BindHost) { $BindHost = $llamaProfile.host }
+if ($BindHost -ne "127.0.0.1") {
+    throw "This local model server must bind to 127.0.0.1."
+}
+$useMtp = $EnableMtp.IsPresent -or [bool]$llamaProfile.mtp_enabled
+
+if (-not (Test-Path $llamaExe)) { throw "Missing $llamaExe. Run scripts/setup_env.ps1 first." }
+if (-not (Test-Path $modelPath)) { throw "Missing $modelPath. Run scripts/setup_env.ps1 first." }
+if (-not (Test-Path $mmprojPath)) { throw "Missing $mmprojPath. Run scripts/setup_env.ps1 first." }
 
 $argsList = @(
     "-m", $modelPath,
@@ -43,9 +61,10 @@ $argsList = @(
     "--port", "$Port"
 )
 
-if ($EnableMtp) {
+if ($useMtp) {
     $argsList += @("--spec-type", "draft-mtp", "--spec-draft-n-max", "3")
 }
 
-Write-Host "Iniciando llama-server en http://${BindHost}:${Port} (ctx=$ContextSize, n-cpu-moe=$NCpuMoe, mtp=$($EnableMtp.IsPresent))..."
+Write-Host "Profile: $profilePath"
+Write-Host "Starting llama-server en http://${BindHost}:${Port} (ctx=$ContextSize, n-cpu-moe=$NCpuMoe, mtp=$useMtp)..."
 & $llamaExe @argsList

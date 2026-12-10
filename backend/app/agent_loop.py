@@ -1,4 +1,4 @@
-"""Bucle mono-agente local con Prefix Caching, modo Plan/Ejecutar, compactacion y streaming."""
+"""Local single-agent loop with prefix caching, Plan/Execute modes, compaction, and streaming."""
 
 from __future__ import annotations
 
@@ -17,26 +17,28 @@ from .workspace import read_project_rules
 
 
 def build_system_prefix(project_root: Path) -> str:
-    """Construye un system prompt determinista e inmutable para maximizar Prefix Caching."""
+    """Build a deterministic, immutable system prompt to maximize prefix caching."""
     rules_text = read_project_rules(project_root)
     base = (
-        "Eres un agente local de ingenieria de software estilo Antigravity ejecutandose en Windows 11.\n"
-        f"Proyecto activo (raiz confinada): {project_root}\n\n"
-        "Reglas operativas obligatorias:\n"
-        "1. Todas las rutas de archivos son relativas a la raiz del proyecto; nunca salgas de ella.\n"
-        "2. Inspecciona siempre el codigo real con `list_dir`, `find_files`, `grep_search` o `read_file` antes de proponer cambios con `edit_file`.\n"
-        "3. Al usar `run_command`, recuerda que se ejecuta en Windows PowerShell 5.1: NO uses `&&` ni `||`; usa `;` y comprueba `$LASTEXITCODE`.\n"
-        "4. Usa `save_artifact` para guardar planes o informes en Markdown cuando el usuario pida planificar o documentar.\n"
-        "5. En tus respuestas finales, cita unicamente archivos, simbolos y resultados que hayas verificado con tus herramientas.\n"
-        "6. Al crear codigo nuevo, divide modulos grandes (>250 lineas) en archivos mas pequenos y modulares en lugar de una sola llamada enorme a `write_file`."
+        "You are an Antigravity-style local software engineering agent running on Windows 11.\n"
+        f"Active project (confined root): {project_root}\n\n"
+        "Mandatory operating rules:\n"
+        "1. All file paths are relative to the project root; never leave it.\n"
+        "2. Always inspect the actual code with `list_dir`, `find_files`, `grep_search`, or `read_file` before proposing edits with `edit_file`.\n"
+        "3. `run_command` uses Windows PowerShell 5.1: do NOT use `&&` or `||`. "
+        "Run one command per call: the result already includes `exit_code`, `stdout`, and `stderr`; do not append "
+        "`; echo $LASTEXITCODE`. Chain with `;` only when essential (this always requires manual approval).\n"
+        "4. Use `save_artifact` to save Markdown plans or reports when the user asks for planning or documentation.\n"
+        "5. In final answers, cite only files, symbols, and results verified with your tools.\n"
+        "6. When writing new code, split large modules (>250 lines) into smaller modular files instead of one huge `write_file` call."
     )
     if rules_text:
-        base += f"\n\nReglas del proyecto (AGENTS.md):\n{rules_text}"
+        base += f"\n\nProject rules (AGENTS.md):\n{rules_text}"
     return base
 
 
 class AgentOrchestrator:
-    """Orquesta turnos del agente sobre sesiones persistidas en SQLite."""
+    """Orchestrate agent turns over sessions persisted in SQLite."""
 
     def __init__(
         self,
@@ -101,7 +103,7 @@ class AgentOrchestrator:
             messages.append(
                 {
                     "role": "assistant",
-                    "content": f"[Resumen de contexto previo compactado]\n{session['compacted_summary']}",
+                    "content": f"[Compacted summary of previous context]\n{session['compacted_summary']}",
                 }
             )
             cutoff_rowid = int(session.get("compacted_before_rowid") or 0)
@@ -126,9 +128,9 @@ class AgentOrchestrator:
             role = msg["role"]
             if role == "user":
                 content = self._hydrate_user_content(msg.get("content") or "", msg.get("attachments") or [])
-                # Anadir nota ligera de modo solo al ultimo turno de usuario para no romper Prefix Caching
+                # Add a lightweight mode note only to the last user turn to preserve prefix caching
                 if idx == len(recent) - 1 and mode == "plan":
-                    mode_note = "\n\n[MODO PLANIFICACION: solo lectura + save_artifact. No intentes editar archivos ni ejecutar comandos.]"
+                    mode_note = "\n\n[PLAN MODE: read-only tools + save_artifact. Do not edit files or run commands.]"
                     if isinstance(content, str):
                         content = content + mode_note
                     else:
@@ -197,8 +199,8 @@ class AgentOrchestrator:
             transcript_lines.append(f"{m['role'].upper()}: {txt}")
 
         summary_prompt = (
-            "Resume de forma tecnica y concisa el progreso previo de esta sesion de ingenieria "
-            "(archivos inspeccionados/editados, decisiones tomadas, errores observados y tareas pendientes):\n\n"
+            "Summarize the prior progress of this engineering session concisely and technically "
+            "(files inspected/edited, decisions made, errors observed, and pending tasks):\n\n"
             + "\n".join(transcript_lines)
         )
         summary_text = ""
@@ -233,7 +235,7 @@ class AgentOrchestrator:
         iterations: int,
         emit_event: Callable[[dict[str, Any]], Awaitable[None]],
     ) -> dict[str, Any]:
-        """Genera y persiste un resumen final cuando el turno alcanza max_iterations o loop_detected."""
+        """Generate and persist a final summary when the turn hits max_iterations or loop_detected."""
         history = self.storage.list_messages(session_id)
         llm_messages = self._build_llm_messages(
             project_root=project_root,
@@ -242,17 +244,17 @@ class AgentOrchestrator:
             mode=mode,
         )
         reason_desc = (
-            f"el limite de {iterations} iteraciones"
+            f"the limit of {iterations} iterations"
             if reason == "max_iterations"
-            else "un bucle repetitivo de herramientas"
+            else "a repeated tool-call loop"
         )
         llm_messages.append(
             {
                 "role": "user",
                 "content": (
-                    f"[AVISO DEL SISTEMA: Se alcanzo {reason_desc}. NO llames a ninguna herramienta. "
-                    "Redacta un resumen claro y breve en espanol indicando que se ha completado hasta ahora, "
-                    "que quedo pendiente y como puede continuar el usuario.]"
+                    f"[SYSTEM NOTICE: {reason_desc} was reached. Do NOT call any tools. "
+                    "Write a clear, brief summary in English of what has been completed so far, "
+                    "what remains, and how the user can continue.]"
                 ),
             }
         )
@@ -277,8 +279,8 @@ class AgentOrchestrator:
 
         if not summary_text:
             summary_text = (
-                f"El turno se detuvo automaticamente al alcanzar {reason_desc}. "
-                "Puedes pedirme que continue exactamente desde este punto."
+                f"The turn stopped automatically after reaching {reason_desc}. "
+                "You can ask me to continue from this exact point."
             )
 
         wrap_msg = self.storage.add_message(
@@ -306,14 +308,14 @@ class AgentOrchestrator:
         emit_event: Callable[[dict[str, Any]], Awaitable[None]],
     ) -> dict[str, Any]:
         if session_id in self._running_sessions:
-            raise RuntimeError("Ya hay una ejecucion activa en esta sesion.")
+            raise RuntimeError("This session already has an active run.")
 
         session = self.storage.get_session(session_id)
         if not session:
-            raise KeyError(f"Sesion no encontrada: {session_id}")
+            raise KeyError(f"Session not found: {session_id}")
         project = self.storage.get_project(session["project_id"])
         if not project:
-            raise KeyError(f"Proyecto no encontrado: {session['project_id']}")
+            raise KeyError(f"Project not found: {session['project_id']}")
 
         project_root = Path(project["root_path"])
         cancel_ev = asyncio.Event()
@@ -395,7 +397,7 @@ class AgentOrchestrator:
                         await emit_event({"type": "run_cancelled", "iteration": iteration})
                         break
                     if stream_res is None:
-                        raise RuntimeError("No se recibio respuesta final del servidor de inferencia.")
+                        raise RuntimeError("No final response was received from the inference server.")
 
                     usage = dict(stream_res.usage or {})
                     if stream_res.timings:
@@ -455,12 +457,12 @@ class AgentOrchestrator:
                         if "_raw_invalid_json" in parsed_args:
                             if stream_res.finish_reason == "length":
                                 err_msg = (
-                                    f"La llamada a '{fn_name}' se trunco al alcanzar el limite de tokens "
-                                    f"({self.settings.max_output_tokens}). Divide el codigo en modulos mas "
-                                    "pequenos o escribe secciones mas cortas por archivo."
+                                    f"The call to '{fn_name}' was truncated at the token limit "
+                                    f"({self.settings.max_output_tokens}). Split the code into smaller modules "
+                                    "or write shorter sections per file."
                                 )
                             else:
-                                err_msg = "Argumentos JSON invalidos en tool call."
+                                err_msg = "Invalid JSON arguments in tool call."
                             tool_output = json.dumps({"ok": False, "error": err_msg}, ensure_ascii=False)
                         else:
                             sig = (fn_name, json.dumps(parsed_args, sort_keys=True, ensure_ascii=False))
@@ -475,8 +477,8 @@ class AgentOrchestrator:
                                     {
                                         "ok": False,
                                         "error": (
-                                            "Bucle repetitivo detectado: ya ejecutaste exactamente esta misma llamada "
-                                            "y obtuviste su resultado. No la repitas; pasa al siguiente paso o entrega tu respuesta final."
+                                            "Repeated loop detected: you already executed this exact call "
+                                            "and received its result. Do not repeat it; proceed to the next step or give your final answer."
                                         ),
                                     },
                                     ensure_ascii=False,

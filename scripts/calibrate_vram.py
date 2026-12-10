@@ -1,7 +1,12 @@
-"""Calibra el valor optimo de --n-cpu-moe para Qwen4-35B-A3B en RTX 5070 Ti (16 GB VRAM)."""
+"""Calibrate the optimal --n-cpu-moe value for Qwen4-35B-A3B using available local GPU VRAM.
+
+Originally calibrated on RTX 5070 Ti (16 GB VRAM) with UD-IQ3_XXS; supports other quantizations
+y tarjetas mediante --variant, --ctx-size y --profile-out.
+"""
 
 from __future__ import annotations
 
+import argparse
 import json
 import subprocess
 import sys
@@ -16,8 +21,9 @@ CONFIG_DIR = ROOT_DIR / "config"
 LOGS_DIR = ROOT_DIR / "logs"
 
 LLAMA_SERVER_EXE = Path(r"C:\tools\llama.cpp\llama-server.exe")
-MODEL_PATH = Path(r"C:\models\qwen4\UD-IQ3_XXS\Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf")
-MMPROJ_PATH = Path(r"C:\models\qwen4\mmproj-F16.gguf")
+MODELS_DIR = Path(r"C:\models\qwen4")
+DEFAULT_VARIANT = "UD-IQ3_XXS"
+MMPROJ_PATH = MODELS_DIR / "mmproj-F16.gguf"
 
 HOST = "127.0.0.1"
 PORT = 8080
@@ -25,10 +31,28 @@ CTX_SIZE = 32768
 PREFERRED_FREE_VRAM_MIB = 1400
 MIN_FREE_VRAM_MIB = 1200
 MIN_FREE_RAM_GB = 4.0
+# Estimated reserve for KV cache, MTP head, and CUDA buffers when deciding whether to test the full core on GPU.
+FULL_GPU_OVERHEAD_MIB = 4096
+
+
+def model_path_for(variant: str) -> Path:
+    """Path to the first GGUF shard of a quantization downloaded with download_models.py."""
+    return MODELS_DIR / variant / f"Qwen4-35B-A3B-{variant}-00001-of-00002.gguf"
+
+
+def may_fit_fully_on_gpu(model_path: Path, free_vram_mib: int) -> bool:
+    """Estimate whether the model core (shard 1; the PLE table in shard 2 stays on CPU) fits in free VRAM."""
+    mib = 1024**2
+    needed_mib = (
+        (model_path.stat().st_size + MMPROJ_PATH.stat().st_size) / mib
+        + FULL_GPU_OVERHEAD_MIB
+        + PREFERRED_FREE_VRAM_MIB
+    )
+    return free_vram_mib >= needed_mib
 
 
 def query_gpu_memory() -> dict[str, int]:
-    """Consulta nvidia-smi y devuelve memory.used, memory.free y memory.total en MiB."""
+    """Query nvidia-smi and return memory.used, memory.free, and memory.total in MiB."""
     out = subprocess.check_output(
         [
             "nvidia-smi",
@@ -44,7 +68,7 @@ def query_gpu_memory() -> dict[str, int]:
 
 
 def query_system_ram() -> dict[str, float]:
-    """Devuelve RAM total, usada y disponible en GB."""
+    """Return total, used, and available RAM in GB."""
     vm = psutil.virtual_memory()
     gb = 1024**3
     return {
@@ -54,12 +78,12 @@ def query_system_ram() -> dict[str, float]:
     }
 
 
-def build_llama_cmd(n_cpu_moe: int, ctx_size: int = CTX_SIZE, mtp: bool = True) -> list[str]:
-    """Construye la linea de comandos verificada para llama-server.exe b12977."""
+def build_llama_cmd(model_path: Path, n_cpu_moe: int, ctx_size: int = CTX_SIZE, mtp: bool = True) -> list[str]:
+    """Build the verified command line for llama-server.exe b12977."""
     cmd = [
         str(LLAMA_SERVER_EXE),
         "-m",
-        str(MODEL_PATH),
+        str(model_path),
         "--mmproj",
         str(MMPROJ_PATH),
         "-c",
@@ -93,7 +117,7 @@ def build_llama_cmd(n_cpu_moe: int, ctx_size: int = CTX_SIZE, mtp: bool = True) 
 
 
 def stop_process(proc: subprocess.Popen[bytes] | None) -> None:
-    """Termina de forma limpia cualquier proceso llama-server lanzado por el script."""
+    """Cleanly stop any llama-server process started by the script."""
     if proc is None or proc.poll() is not None:
         return
     proc.terminate()
@@ -104,14 +128,14 @@ def stop_process(proc: subprocess.Popen[bytes] | None) -> None:
         proc.wait(timeout=5)
 
 
-def test_candidate(n_cpu_moe: int) -> dict[str, object]:
-    """Arranca llama-server con un valor concreto de --n-cpu-moe y mide memoria y velocidad."""
+def test_candidate(model_path: Path, n_cpu_moe: int, ctx_size: int = CTX_SIZE) -> dict[str, object]:
+    """Start llama-server with a given --n-cpu-moe value and measure memory and speed."""
     LOGS_DIR.mkdir(parents=True, exist_ok=True)
     log_path = LOGS_DIR / f"calibrate_ncmoe_{n_cpu_moe}.log"
-    cmd = build_llama_cmd(n_cpu_moe=n_cpu_moe)
+    cmd = build_llama_cmd(model_path, n_cpu_moe=n_cpu_moe, ctx_size=ctx_size)
     url_base = f"http://{HOST}:{PORT}"
 
-    print(f"\n[TEST] Probando --n-cpu-moe {n_cpu_moe}...", flush=True)
+    print(f"\n[TEST] Testing --n-cpu-moe {n_cpu_moe}...", flush=True)
     proc: subprocess.Popen[bytes] | None = None
     peak_vram_used = 0
     min_vram_free = 999999
@@ -129,7 +153,7 @@ def test_candidate(n_cpu_moe: int) -> dict[str, object]:
                         return {
                             "n_cpu_moe": n_cpu_moe,
                             "ok": False,
-                            "error": f"llama-server salio prematuramente con codigo {proc.returncode}",
+                            "error": f"llama-server exited prematurely with code {proc.returncode}",
                             "log": str(log_path),
                         }
                     gpu = query_gpu_memory()
@@ -151,11 +175,11 @@ def test_candidate(n_cpu_moe: int) -> dict[str, object]:
                     return {
                         "n_cpu_moe": n_cpu_moe,
                         "ok": False,
-                        "error": "Timeout esperando /health (180s)",
+                        "error": "Timed out waiting for /health (180s)",
                         "log": str(log_path),
                     }
 
-                # Peticion ligera para forzar asignacion de buffers CUDA y KV-cache
+                # Lightweight request to allocate CUDA buffers and KV cache
                 t0 = time.monotonic()
                 comp_resp = client.post(
                     f"{url_base}/v1/chat/completions",
@@ -164,7 +188,7 @@ def test_candidate(n_cpu_moe: int) -> dict[str, object]:
                         "messages": [
                             {
                                 "role": "user",
-                                "content": "Responde exactamente con una funcion Python de 4 lineas que sume dos numeros.",
+                                "content": "Respond with exactly a four-line Python function that adds two numbers.",
                             }
                         ],
                         "max_tokens": 64,
@@ -212,37 +236,60 @@ def test_candidate(n_cpu_moe: int) -> dict[str, object]:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--variant",
+        default=DEFAULT_VARIANT,
+        help=f"Quantization folder inside {MODELS_DIR} (default {DEFAULT_VARIANT}).",
+    )
+    parser.add_argument("--ctx-size", type=int, default=CTX_SIZE, help=f"Context window to calibrate (default {CTX_SIZE}).")
+    parser.add_argument(
+        "--profile-out",
+        type=Path,
+        default=CONFIG_DIR / "llama_profile.json",
+        help="Path to the resulting JSON profile (default config/llama_profile.json).",
+    )
+    args = parser.parse_args()
+    model_path = model_path_for(args.variant)
+    ctx_size: int = args.ctx_size
+
     if not LLAMA_SERVER_EXE.exists():
-        print(f"ERROR: No existe {LLAMA_SERVER_EXE}", file=sys.stderr)
+        print(f"ERROR: Does not exist: {LLAMA_SERVER_EXE}", file=sys.stderr)
         return 1
-    if not MODEL_PATH.exists() or not MMPROJ_PATH.exists():
-        print("ERROR: Faltan los archivos GGUF o mmproj.", file=sys.stderr)
+    if not model_path.exists() or not MMPROJ_PATH.exists():
+        print(f"ERROR: Missing GGUF files ({model_path}) o mmproj ({MMPROJ_PATH}).", file=sys.stderr)
         return 1
 
     baseline_gpu = query_gpu_memory()
     baseline_ram = query_system_ram()
+    print(f"Model: {model_path} (ctx={ctx_size})")
     print(f"Baseline GPU: {baseline_gpu}")
     print(f"Baseline RAM: {baseline_ram}")
 
     results: list[dict[str, object]] = []
-    # Empezar en 24 (punto medio-alto seguro). Si falla, subir hacia 28..40; si pasa, bajar hacia 10.
-    first = test_candidate(24)
-    results.append(first)
-    print("Resultado:", first)
 
-    if first["ok"] and int(first["min_vram_free_mib"]) >= MIN_FREE_VRAM_MIB:
-        for cand in [20, 16, 14, 12, 10, 8]:
-            res = test_candidate(cand)
-            results.append(res)
-            print("Resultado:", res)
-            if not res["ok"] or int(res["min_vram_free_mib"]) < MIN_FREE_VRAM_MIB:
+    def run_candidate(cand: int) -> dict[str, object]:
+        res = test_candidate(model_path, cand, ctx_size)
+        results.append(res)
+        print("Result:", res)
+        return res
+
+    def has_vram_margin(res: dict[str, object], threshold_mib: int) -> bool:
+        return bool(res["ok"]) and int(res["min_vram_free_mib"]) >= threshold_mib
+
+    if may_fit_fully_on_gpu(model_path, baseline_gpu["free_mib"]):
+        # With ample VRAM, start with the whole core on GPU (0) and move MoE layers to CPU only if necessary.
+        for cand in [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40]:
+            if has_vram_margin(run_candidate(cand), PREFERRED_FREE_VRAM_MIB):
+                break
+    # Start at 24 (safe upper-midpoint). If it fails, increase toward 28..40; if it passes, decrease toward 0.
+    elif has_vram_margin(run_candidate(24), MIN_FREE_VRAM_MIB):
+        for cand in [20, 16, 14, 12, 10, 8, 6, 4, 2, 0]:
+            if not has_vram_margin(run_candidate(cand), MIN_FREE_VRAM_MIB):
                 break
     else:
         for cand in [28, 32, 36, 40]:
-            res = test_candidate(cand)
-            results.append(res)
-            print("Resultado:", res)
-            if res["ok"] and int(res["min_vram_free_mib"]) >= PREFERRED_FREE_VRAM_MIB:
+            if has_vram_margin(run_candidate(cand), PREFERRED_FREE_VRAM_MIB):
                 break
 
     valid = [
@@ -254,7 +301,7 @@ def main() -> int:
     ]
 
     if not valid:
-        print("ERROR: Ningun candidato cumplio los umbrales de VRAM/RAM.", file=sys.stderr)
+        print("ERROR: No candidate met the VRAM/RAM thresholds.", file=sys.stderr)
         CONFIG_DIR.mkdir(parents=True, exist_ok=True)
         (CONFIG_DIR / "calibration_attempts.json").write_text(
             json.dumps({"baseline_gpu": baseline_gpu, "baseline_ram": baseline_ram, "results": results}, indent=2),
@@ -268,11 +315,11 @@ def main() -> int:
 
     profile = {
         "llama_server_exe": str(LLAMA_SERVER_EXE),
-        "model_path": str(MODEL_PATH),
+        "model_path": str(model_path),
         "mmproj_path": str(MMPROJ_PATH),
         "host": HOST,
         "port": PORT,
-        "ctx_size": CTX_SIZE,
+        "ctx_size": ctx_size,
         "parallel": 1,
         "n_gpu_layers": 99,
         "n_cpu_moe": int(chosen["n_cpu_moe"]),
@@ -280,6 +327,7 @@ def main() -> int:
         "lazy_mode": "on",
         "override_tensor": "per_layer_token_embd=CPU",
         "flash_attn": "on",
+        "mtp_enabled": True,
         "spec_type": "draft-mtp",
         "spec_draft_n_max": 3,
         "reasoning_format": "deepseek",
@@ -290,8 +338,8 @@ def main() -> int:
         "calibration_all": results,
     }
 
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    out_path = CONFIG_DIR / "llama_profile.json"
+    out_path: Path = args.profile_out
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(profile, indent=2), encoding="utf-8")
     print(f"\nPerfil calibrado guardado en: {out_path}")
     print(f"Seleccionado --n-cpu-moe {chosen['n_cpu_moe']} (free VRAM min: {chosen['min_vram_free_mib']} MiB, gen: {chosen['gen_tps']} tok/s)")

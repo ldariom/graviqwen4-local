@@ -1,4 +1,4 @@
-"""Capa de persistencia SQLite en modo WAL para proyectos, sesiones, diffs y aprobaciones."""
+"""SQLite WAL persistence layer for projects, sessions, diffs, and approvals."""
 
 from __future__ import annotations
 
