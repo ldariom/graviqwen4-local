@@ -1,4 +1,4 @@
-"""Configuracion central y resolucion de binarios locales del backend."""
+"""Central backend configuration and local binary resolution."""
 
 from __future__ import annotations
 
@@ -12,10 +12,17 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PROFILE_PATH = REPO_ROOT / "config" / "llama_profile.json"
+LOCAL_PROFILE_PATH = REPO_ROOT / "config" / "llama_profile.local.json"
 
 
-def load_llama_profile(profile_path: Path = PROFILE_PATH) -> dict[str, Any]:
-    """Lee el perfil calibrado de llama-server si existe en disco."""
+def resolve_profile_path() -> Path:
+    """Active profile: machine-local (untracked) if present, otherwise the reference profile."""
+    return LOCAL_PROFILE_PATH if LOCAL_PROFILE_PATH.exists() else PROFILE_PATH
+
+
+def load_llama_profile(profile_path: Path | None = None) -> dict[str, Any]:
+    """Read the calibrated llama-server profile if present on disk."""
+    profile_path = profile_path or resolve_profile_path()
     if not profile_path.exists():
         return {}
     try:
@@ -25,7 +32,7 @@ def load_llama_profile(profile_path: Path = PROFILE_PATH) -> dict[str, Any]:
 
 
 def resolve_rg_binary() -> str | None:
-    """Localiza ripgrep (rg.exe) en PATH o en paquetes WinGet del usuario."""
+    """Locate ripgrep (rg.exe) in PATH or the user WinGet packages."""
     found = shutil.which("rg")
     if found:
         return found
@@ -58,7 +65,7 @@ def resolve_ffmpeg_binary() -> str | None:
 
 @dataclass(frozen=True)
 class Settings:
-    """Parametros operativos del backend."""
+    """Backend operational parameters."""
 
     repo_root: Path
     llama_base_url: str

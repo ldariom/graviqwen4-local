@@ -80,7 +80,7 @@ export function ContextPanel({
   const pendingTotal = pendingCommands.length + pendingDiffs.length;
 
   return (
-    <aside className="context-panel" aria-label="Panel contextual de aprobaciones y visor">
+    <aside className="context-panel" aria-label="Approvals and viewer panel">
       <div className="tab-strip" role="tablist">
         <button
           type="button"
@@ -90,7 +90,7 @@ export function ContextPanel({
           onClick={() => onChangeTab('actions')}
         >
           <FileDiff size={13} />
-          <span>Aprobaciones y Diffs</span>
+          <span>Approvals and Diffs</span>
           {pendingTotal > 0 && <span className="badge-count">{pendingTotal}</span>}
         </button>
         <button
@@ -101,7 +101,7 @@ export function ContextPanel({
           onClick={() => onChangeTab('viewer')}
         >
           <Eye size={13} />
-          <span>Visor</span>
+          <span>Viewer</span>
         </button>
       </div>
 
@@ -112,8 +112,8 @@ export function ContextPanel({
             historyDiffs.length === 0 &&
             historyCommands.length === 0 && (
               <p style={{ color: 'var(--text-muted)', fontSize: '12.5px', padding: '8px' }}>
-                Aqui apareceran los diffs propuestos, comandos PowerShell pendientes de aprobacion y
-                su historial de ejecucion.
+                Proposed diffs, PowerShell commands awaiting approval, and
+                their execution history will appear here.
               </p>
             )}
 
@@ -122,7 +122,7 @@ export function ContextPanel({
               <div className="action-card-header">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#fcd34d' }}>
                   <Terminal size={14} />
-                  <span>Aprobar comando PowerShell</span>
+                  <span>Approve PowerShell command</span>
                 </span>
                 <span className="pill">{cmd.cwd_rel}</span>
               </div>
@@ -135,7 +135,7 @@ export function ContextPanel({
                   onClick={() => void runBusy(cmd.id, () => onDecideCommand(cmd.id, 'reject'))}
                 >
                   <X size={13} />
-                  <span>Rechazar</span>
+                  <span>Reject</span>
                 </button>
                 <button
                   type="button"
@@ -144,7 +144,7 @@ export function ContextPanel({
                   onClick={() => void runBusy(cmd.id, () => onDecideCommand(cmd.id, 'approve'))}
                 >
                   <Check size={13} />
-                  <span>{busyIds[cmd.id] ? 'Ejecutando...' : 'Ejecutar'}</span>
+                  <span>{busyIds[cmd.id] ? 'Running...' : 'Execute'}</span>
                 </button>
               </div>
             </div>
@@ -157,7 +157,7 @@ export function ContextPanel({
                   <FileDiff size={14} />
                   <span>{diff.rel_path}</span>
                 </span>
-                <span className="pill">pendiente</span>
+                <span className="pill">pending</span>
               </div>
               <UnifiedDiffView diffText={diff.diff_text} />
               <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
@@ -168,7 +168,7 @@ export function ContextPanel({
                   onClick={() => void runBusy(diff.id, () => onDecideDiff(diff.id, 'reject'))}
                 >
                   <X size={13} />
-                  <span>Descartar</span>
+                  <span>Discard</span>
                 </button>
                 <button
                   type="button"
@@ -177,7 +177,7 @@ export function ContextPanel({
                   onClick={() => void runBusy(diff.id, () => onDecideDiff(diff.id, 'approve'))}
                 >
                   <Check size={13} />
-                  <span>{busyIds[diff.id] ? 'Aplicando...' : 'Aplicar diff'}</span>
+                  <span>{busyIds[diff.id] ? 'Applying...' : 'Apply diff'}</span>
                 </button>
               </div>
             </div>
@@ -210,7 +210,7 @@ export function ContextPanel({
                       onClick={() => onRevertDiff(diff.id)}
                     >
                       <RotateCcw size={12} />
-                      <span>Revertir</span>
+                      <span>Revert</span>
                     </button>
                   )}
                 </div>
@@ -251,8 +251,8 @@ export function ContextPanel({
         <div className="panel-scroll">
           {!viewer ? (
             <p style={{ color: 'var(--text-muted)', fontSize: '12.5px', padding: '8px' }}>
-              Haz clic en cualquier archivo del explorador o en un plan guardado para visualizarlo
-              aqui.
+              Click a file in the explorer or a saved plan to preview it
+              here.
             </p>
           ) : viewer.kind === 'file' ? (
             <>

@@ -1,4 +1,4 @@
-"""Pruebas del loop agéntico, modo Plan, compactacion, cancelacion y WebSocket usando LlamaClient simulado."""
+"""Tests for the agent loop, Plan mode, compaction, cancellation, and WebSocket using a fake LlamaClient."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from app.main import create_app
 
 
 class FakeLlamaClient:
-    """Simula respuestas SSE de llama-server para verificar el orquestador sin GPU."""
+    """Simulate llama-server SSE responses to verify the orchestrator without a GPU."""
 
     def __init__(self, script: list[list[dict[str, Any]]]) -> None:
         self.script = list(script)
@@ -63,12 +63,12 @@ def test_websocket_full_agent_loop_with_diff_and_command_approvals(tmp_path: Pat
     fake = FakeLlamaClient(
         [
             [
-                {"type": "thinking_delta", "delta": "Primero leere el archivo."},
+                {"type": "thinking_delta", "delta": "I will read the file first."},
                 {
                     "type": "done",
                     "result": StreamResult(
                         content="",
-                        reasoning_content="Primero leere el archivo.",
+                        reasoning_content="I will read the file first.",
                         tool_calls=[
                             {
                                 "id": "c1",
@@ -118,11 +118,11 @@ def test_websocket_full_agent_loop_with_diff_and_command_approvals(tmp_path: Pat
                 }
             ],
             [
-                {"type": "content_delta", "delta": "Cambio aplicado y verificado."},
+                {"type": "content_delta", "delta": "Change applied and verified."},
                 {
                     "type": "done",
                     "result": StreamResult(
-                        content="Cambio aplicado y verificado.",
+                        content="Change applied and verified.",
                         usage={"prompt_tokens": 250, "completion_tokens": 15},
                     ),
                 },
@@ -174,7 +174,7 @@ def test_plan_mode_blocks_writes_and_allows_artifacts(tmp_path: Path) -> None:
                             {
                                 "id": "good_art",
                                 "type": "function",
-                                "function": {"name": "save_artifact", "arguments": '{"filename":"plan.md","title":"Plan","content":"# Plan\\n- Paso 1"}'},
+                                "function": {"name": "save_artifact", "arguments": '{"filename":"plan.md","title":"Plan","content":"# Plan\\n- Step 1"}'},
                             },
                         ],
                         usage={"prompt_tokens": 80, "completion_tokens": 30},
@@ -184,7 +184,7 @@ def test_plan_mode_blocks_writes_and_allows_artifacts(tmp_path: Path) -> None:
             [
                 {
                     "type": "done",
-                    "result": StreamResult(content="Plan guardado.", usage={"prompt_tokens": 120, "completion_tokens": 10}),
+                    "result": StreamResult(content="Plan saved.", usage={"prompt_tokens": 120, "completion_tokens": 10}),
                 }
             ],
         ]
@@ -198,7 +198,7 @@ def test_plan_mode_blocks_writes_and_allows_artifacts(tmp_path: Path) -> None:
 
     resp = client.post(
         f"/api/sessions/{sess['id']}/messages",
-        json={"content": "Planifica", "mode": "plan"},
+        json={"content": "Plan the task", "mode": "plan"},
     )
     assert resp.status_code == 200
     assert (ws / "a.py").read_text(encoding="utf-8") == "1\n"
@@ -206,7 +206,7 @@ def test_plan_mode_blocks_writes_and_allows_artifacts(tmp_path: Path) -> None:
 
     detail = client.get(f"/api/sessions/{sess['id']}").json()
     tool_msgs = [m for m in detail["messages"] if m["role"] == "tool"]
-    assert "bloqueada en modo 'plan'" in tool_msgs[0]["content"]
+    assert "blocked in plan mode" in tool_msgs[0]["content"]
 
 
 def test_auto_compaction_triggers_at_threshold(tmp_path: Path) -> None:
@@ -219,7 +219,7 @@ def test_auto_compaction_triggers_at_threshold(tmp_path: Path) -> None:
             [{"type": "done", "result": StreamResult(content="r4", usage={"prompt_tokens": 65, "completion_tokens": 5})}],
             [{"type": "done", "result": StreamResult(content="r5", usage={"prompt_tokens": 82, "completion_tokens": 5})}],
             # Llamada automatica de resumen de compactacion
-            [{"type": "done", "result": StreamResult(content="Resumen compacto de decisiones.", usage={"prompt_tokens": 40, "completion_tokens": 10})}],
+            [{"type": "done", "result": StreamResult(content="Compact summary of decisions.", usage={"prompt_tokens": 40, "completion_tokens": 10})}],
             # Turno posterior a la compactacion: debe incluir el mensaje de usuario activo
             [{"type": "done", "result": StreamResult(content="r6", usage={"prompt_tokens": 50, "completion_tokens": 5})}],
         ]
@@ -234,7 +234,7 @@ def test_auto_compaction_triggers_at_threshold(tmp_path: Path) -> None:
         assert r.status_code == 200
 
     detail = client.get(f"/api/sessions/{sess['id']}").json()
-    assert detail["session"]["compacted_summary"] == "Resumen compacto de decisiones."
+    assert detail["session"]["compacted_summary"] == "Compact summary of decisions."
     assert detail["session"]["compacted_before_rowid"] > 0
     last_call_msgs = fake.calls[-1]["messages"]
     assert any(m["role"] == "user" and m["content"] == "turno 5" for m in last_call_msgs)
@@ -282,11 +282,11 @@ def test_max_output_tokens_default_and_invalid_tool_json_recovery(tmp_path: Path
                 },
             ],
             [
-                {"type": "content_delta", "delta": "Dividire el archivo."},
+                {"type": "content_delta", "delta": "I will split the file."},
                 {
                     "type": "done",
                     "result": StreamResult(
-                        content="Dividire el archivo.",
+                        content="I will split the file.",
                         usage={"prompt_tokens": 180, "completion_tokens": 12},
                     ),
                 },
@@ -309,7 +309,7 @@ def test_max_output_tokens_default_and_invalid_tool_json_recovery(tmp_path: Path
 
     assert "llm_phase" in seen
     assert "tool_call_progress" in seen
-    # Verificar que en la segunda llamada el historial sanitizo el JSON truncado para que sea parseable por Jinja
+    # Verify that the second call sanitized the truncated JSON in history so Jinja can parse it
     second_call_msgs = fake.calls[1]["messages"]
     assistant_with_tc = next(m for m in second_call_msgs if m["role"] == "assistant" and m.get("tool_calls"))
     repaired_args = assistant_with_tc["tool_calls"][0]["function"]["arguments"]
@@ -362,8 +362,8 @@ def test_duplicate_tool_call_loop_breaker(tmp_path: Path) -> None:
             [{"type": "done", "result": StreamResult(tool_calls=[tc], usage={"prompt_tokens": 50, "completion_tokens": 10})}],
             [{"type": "done", "result": StreamResult(tool_calls=[{**tc, "id": "dup_2"}], usage={"prompt_tokens": 60, "completion_tokens": 10})}],
             [{"type": "done", "result": StreamResult(tool_calls=[{**tc, "id": "dup_3"}], usage={"prompt_tokens": 70, "completion_tokens": 10})}],
-            # Resumen automatico tras loop_detected
-            [{"type": "done", "result": StreamResult(content="Resumen tras detener bucle.", usage={"prompt_tokens": 80, "completion_tokens": 12})}],
+            # Automatic summary after loop_detected
+            [{"type": "done", "result": StreamResult(content="Summary after stopping the loop.", usage={"prompt_tokens": 80, "completion_tokens": 12})}],
         ]
     )
     ws, app = make_test_app(tmp_path, fake)
@@ -383,9 +383,9 @@ def test_duplicate_tool_call_loop_breaker(tmp_path: Path) -> None:
     assert reasons == ["loop_detected"]
     detail = client.get(f"/api/sessions/{sess['id']}").json()
     tool_msgs = [m for m in detail["messages"] if m["role"] == "tool"]
-    assert "Bucle repetitivo detectado" in tool_msgs[1]["content"]
+    assert "Repeated loop detected" in tool_msgs[1]["content"]
     assert detail["messages"][-1]["role"] == "assistant"
-    assert detail["messages"][-1]["content"] == "Resumen tras detener bucle."
+    assert detail["messages"][-1]["content"] == "Summary after stopping the loop."
 
 
 def test_max_iterations_persists_final_summary_message(tmp_path: Path) -> None:
@@ -413,7 +413,7 @@ def test_max_iterations_persists_final_summary_message(tmp_path: Path) -> None:
                 {
                     "type": "done",
                     "result": StreamResult(
-                        content="He listado el proyecto; falta ejecutar pruebas.",
+                        content="I listed the project; tests remain to be run.",
                         usage={"prompt_tokens": 70, "completion_tokens": 15},
                     ),
                 }
@@ -450,4 +450,4 @@ def test_max_iterations_persists_final_summary_message(tmp_path: Path) -> None:
     assert reasons == ["max_iterations"]
     detail = client.get(f"/api/sessions/{sess['id']}").json()
     assert detail["messages"][-1]["role"] == "assistant"
-    assert "He listado el proyecto" in detail["messages"][-1]["content"]
+    assert "I listed the project" in detail["messages"][-1]["content"]

@@ -4,11 +4,11 @@
 
 | Ámbito | Entradas Activas | Diario Canónico |
 | :--- | :---: | :--- |
-| `backend` | 5 (5 VERIFIED / 0 PROVISIONAL) | [`backend.md`](diarios/backend.md) |
-| `frontend` | 2 (2 VERIFIED / 0 PROVISIONAL) | [`frontend.md`](diarios/frontend.md) |
-| `inference` | 2 (2 VERIFIED / 0 PROVISIONAL) | [`inference.md`](diarios/inference.md) |
-| `infra` | 1 (1 VERIFIED / 0 PROVISIONAL) | [`infra.md`](diarios/infra.md) |
-| `tools` | 0 (0 VERIFIED / 0 PROVISIONAL) | [`tools.md`](diarios/tools.md) |
+| `backend` | 6 (6 VERIFIED / 0 PROVISIONAL) | [`backend.md`](journals/backend.md) |
+| `frontend` | 2 (2 VERIFIED / 0 PROVISIONAL) | [`frontend.md`](journals/frontend.md) |
+| `inference` | 3 (3 VERIFIED / 0 PROVISIONAL) | [`inference.md`](journals/inference.md) |
+| `infra` | 1 (1 VERIFIED / 0 PROVISIONAL) | [`infra.md`](journals/infra.md) |
+| `tools` | 1 (1 VERIFIED / 0 PROVISIONAL) | [`tools.md`](journals/tools.md) |
 
 ## Mapa Compacto de Entradas Activas
 - `QW4-EP-001` [V x1] Calibracion y benchmarks Fase 0 de Qwen4-35B-A3B (UD-IQ3_XXS) en ...
@@ -21,3 +21,6 @@
 - `QW4-EP-008` [V x1] Fuga de .venv de uv hacia subprocesos del usuario, reinicio de uv...
 - `QW4-EP-009` [V x1] Bucle repetitivo por perdida del turno user tras compactacion (hi...
 - `QW4-EP-010` [V x1] Resumen final persistido al agotar max_iterations/bucle y desacop...
+- `QW4-EP-011` [V x1] El system prompt pedia `; ... $LASTEXITCODE` y la allowlist recha...
+- `QW4-EP-012` [V x1] Recalibracion en RTX 5090 (32 GB) con UD-IQ4_XS: nucleo entero en...
+- `QW4-EP-013` [V x1] English-first runtime and documentation migration; update generators and exact-message assertions.

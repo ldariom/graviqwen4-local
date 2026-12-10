@@ -1,4 +1,4 @@
-"""Preprocesamiento multimodal local: redimensionado de imagenes (Pillow) y frames de video (ffmpeg)."""
+"""Local multimodal preprocessing: image resizing (Pillow) and video frames (ffmpeg)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def process_image(
     max_px: int = 1280,
     keep_original: bool = False,
 ) -> dict[str, Any]:
-    """Redimensiona una imagen conservando proporcion y devuelve su data URL base64."""
+    """Resize an image while preserving aspect ratio and return its base64 data URL."""
     with Image.open(io.BytesIO(image_bytes)) as im:
         orig_w, orig_h = im.size
         work = im.copy()
@@ -59,10 +59,10 @@ def process_video(
     max_frames: int = 12,
     max_px: int = 1280,
 ) -> list[dict[str, Any]]:
-    """Extrae fotogramas clave de un video usando ffmpeg y los codifica en JPEG base64."""
+    """Extract key video frames with ffmpeg and encode them as base64 JPEG."""
     ffmpeg_bin = resolve_ffmpeg_binary()
     if not ffmpeg_bin:
-        raise RuntimeError("ffmpeg no esta disponible en el sistema para procesar videos.")
+        raise RuntimeError("ffmpeg is not available on the system to process videos.")
 
     safe_fps = max(0.2, min(fps, 5.0))
     safe_max_frames = max(1, min(max_frames, 16))
@@ -93,7 +93,7 @@ def process_video(
 
         all_frames = sorted(Path(tmp_dir).glob("frame_*.jpg"))
         if not all_frames:
-            raise RuntimeError("No se extrajo ningun fotograma del video proporcionado.")
+            raise RuntimeError("No frames were extracted from the provided video.")
 
         if len(all_frames) > safe_max_frames:
             step = (len(all_frames) - 1) / float(safe_max_frames - 1) if safe_max_frames > 1 else 0

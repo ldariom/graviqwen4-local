@@ -1,7 +1,8 @@
-"""Descargador paralelo HTTP Range con reanudacion para Qwen4-35B-A3B-GGUF en Windows."""
+"""Parallel resumable HTTP Range downloader for Qwen4-35B-A3B-GGUF on Windows."""
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
@@ -13,31 +14,33 @@ from pathlib import Path
 import httpx
 
 MODELS_DIR = Path(r"C:\models\qwen4")
+HF_BASE_URL = "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main"
 CHUNK_SIZE = 32 * 1024 * 1024  # 32 MiB
 MAX_WORKERS = 4
 MAX_RETRIES = 12
 
-FILES = [
-    (
-        "mmproj-F16.gguf",
-        "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/mmproj-F16.gguf",
-        899_283_200,
-    ),
-    (
-        r"UD-IQ3_XXS\Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
-        "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
-        17_214_963_808,
-    ),
-    (
-        r"UD-IQ3_XXS\Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf",
-        "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf",
-        11_520_258_240,
-    ),
-]
+MMPROJ_NAME = "mmproj-F16.gguf"
+MMPROJ_BYTES = 899_283_200
+
+DEFAULT_VARIANT = "UD-IQ3_XXS"
+# Exact byte counts of each quantization shard (shard 1 = core, shard 2 = PLE table).
+VARIANT_SHARD_BYTES: dict[str, tuple[int, int]] = {
+    "UD-IQ3_XXS": (17_214_963_808, 11_520_258_240),
+    "UD-IQ4_XS": (20_516_282_464, 11_520_258_240),
+}
+
+
+def files_for_variant(variant: str) -> list[tuple[str, str, int]]:
+    """Return (relative local path, HF URL, exact byte count) for the mmproj and variant shards."""
+    files = [(MMPROJ_NAME, f"{HF_BASE_URL}/{MMPROJ_NAME}", MMPROJ_BYTES)]
+    for idx, expected_bytes in enumerate(VARIANT_SHARD_BYTES[variant], start=1):
+        name = f"Qwen4-35B-A3B-{variant}-{idx:05d}-of-00002.gguf"
+        files.append((f"{variant}\\{name}", f"{HF_BASE_URL}/{variant}/{name}", expected_bytes))
+    return files
 
 
 class SignedUrlResolver:
-    """Mantiene la URL firmada del CDN de HF y la refresca de forma thread-safe."""
+    """Keep the signed HF CDN URL and refresh it thread-safely."""
 
     def __init__(self, hf_url: str) -> None:
         self.hf_url = hf_url
@@ -81,14 +84,14 @@ def download_file(rel_path: str, hf_url: str, expected_bytes: int) -> None:
         except (OSError, ValueError):
             completed = set()
     elif part_path.exists() and not chunks_path.exists():
-        # Aprovechar bloques enteros de 32 MiB ya bajados por curl en intentos previos
+        # Reuse complete 32 MiB blocks previously downloaded by curl
         existing_size = part_path.stat().st_size
         full_chunks = min(total_chunks - 1, existing_size // CHUNK_SIZE)
         if full_chunks > 0:
             completed = set(range(full_chunks))
-            print(f"SEED: Reutilizando {full_chunks} chunks enteros ({full_chunks * 32} MiB) de {part_path.name}", flush=True)
+            print(f"SEED: Reusing {full_chunks} chunks enteros ({full_chunks * 32} MiB) de {part_path.name}", flush=True)
 
-    # Preasignar archivo destino .part
+    # Preallocate destination .part file
     mode = "r+b" if part_path.exists() else "wb"
     with part_path.open(mode) as f:
         f.truncate(expected_bytes)
@@ -206,7 +209,7 @@ def download_file(rel_path: str, hf_url: str, expected_bytes: int) -> None:
 
     actual_size = part_path.stat().st_size
     if actual_size != expected_bytes or len(completed) != total_chunks:
-        raise RuntimeError(f"Verificacion fallida para {part_path}: size={actual_size}, chunks={len(completed)}/{total_chunks}")
+        raise RuntimeError(f"Verification failed for {part_path}: size={actual_size}, chunks={len(completed)}/{total_chunks}")
 
     if chunks_path.exists():
         chunks_path.unlink()
@@ -218,10 +221,19 @@ def download_file(rel_path: str, hf_url: str, expected_bytes: int) -> None:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--variant",
+        choices=sorted(VARIANT_SHARD_BYTES),
+        default=DEFAULT_VARIANT,
+        help=f"GGUF quantization to download with mmproj (default {DEFAULT_VARIANT}).",
+    )
+    args = parser.parse_args()
+
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
-    for rel_path, hf_url, expected_bytes in FILES:
+    for rel_path, hf_url, expected_bytes in files_for_variant(args.variant):
         download_file(rel_path, hf_url, expected_bytes)
-    print("=== Todos los archivos GGUF descargados y verificados ===", flush=True)
+    print("=== All GGUF files downloaded and verified ===", flush=True)
     return 0
 
 

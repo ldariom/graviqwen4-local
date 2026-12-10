@@ -1,4 +1,4 @@
-"""Cliente asincrono hacia llama-server (OpenAI-compatible SSE + parseo de pensamiento/tools)."""
+"""Asynchronous llama-server client (OpenAI-compatible SSE and reasoning/tool parsing)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import httpx
 
 
 def repair_json_args(raw: str) -> dict[str, Any]:
-    """Intenta parsear argumentos JSON de tool calls tolerando wrappers menores."""
+    """Parse tool-call JSON arguments while tolerating minor wrappers."""
     cleaned = (raw or "").strip()
     if not cleaned:
         return {}
@@ -22,7 +22,7 @@ def repair_json_args(raw: str) -> dict[str, Any]:
         parsed = json.loads(cleaned)
         return parsed if isinstance(parsed, dict) else {"value": parsed}
     except json.JSONDecodeError:
-        # Eliminar comas finales antes de } o ]
+        # Remove trailing commas before } or ]
         fixed = re.sub(r",\s*([}\]])", r"\1", cleaned)
         try:
             parsed = json.loads(fixed)
@@ -42,7 +42,7 @@ class StreamResult:
 
 
 class LlamaClient:
-    """Cliente HTTP/SSE para hablar con llama-server local."""
+    """HTTP/SSE client for the local llama-server."""
 
     def __init__(self, base_url: str, timeout_s: float = 300.0) -> None:
         self.base_url = base_url.rstrip("/")
@@ -89,7 +89,7 @@ class LlamaClient:
         temperature: float = 0.1,
         max_tokens: int = 8192,
     ) -> AsyncIterator[dict[str, Any]]:
-        """Emite eventos incrementales y al final un evento 'done' con StreamResult."""
+        """Emit incremental events and finally a 'done' event with StreamResult."""
         payload: dict[str, Any] = {
             "model": "qwen4",
             "messages": messages,
@@ -150,7 +150,7 @@ class LlamaClient:
 
                     c_delta = delta.get("content") or ""
                     if c_delta:
-                        # Fallback defensivo por si el servidor emite <think> dentro de content
+                        # Defensive fallback if the server emits <think> inside content
                         combined = pending_tag_buf + c_delta
                         pending_tag_buf = ""
                         while combined:

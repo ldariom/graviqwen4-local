@@ -57,14 +57,14 @@ export function TopBar({
         </div>
 
         <select
-          aria-label="Proyecto activo"
+          aria-label="Active project"
           className="select-compact"
           value={activeProject?.id ?? ''}
           onChange={(e) => onSelectProject(e.target.value)}
           disabled={projects.length === 0}
         >
           {projects.length === 0 ? (
-            <option value="">Sin proyecto abierto</option>
+            <option value="">No project open</option>
           ) : (
             projects.map((p) => (
               <option key={p.id} value={p.id}>
@@ -76,11 +76,11 @@ export function TopBar({
 
         <button type="button" className="btn-secondary" onClick={onOpenProjectModal}>
           <FolderOpen size={14} />
-          <span>Abrir carpeta</span>
+          <span>Open folder</span>
         </button>
 
         {activeProject?.git?.is_git_repo && (
-          <span className="pill" title={`Rama Git actual (${activeProject.git.dirty_count ?? 0} cambios)`}>
+          <span className="pill" title={`Current Git branch (${activeProject.git.dirty_count ?? 0} changes)`}>
             <GitBranch size={12} />
             <span>{activeProject.git.branch || 'HEAD'}</span>
             {(activeProject.git.dirty_count ?? 0) > 0 && (
@@ -91,12 +91,12 @@ export function TopBar({
       </div>
 
       <div className="top-bar-group">
-        <div className="segmented" role="group" aria-label="Modo del agente">
+        <div className="segmented" role="group" aria-label="Agent mode">
           <button
             type="button"
             className={mode === 'plan' ? 'active-plan' : ''}
             onClick={() => onChangeMode('plan')}
-            title="Solo lectura y generacion de planes Markdown"
+            title="Read-only work and Markdown plans"
           >
             <Compass size={13} />
             <span>Plan</span>
@@ -105,28 +105,28 @@ export function TopBar({
             type="button"
             className={mode === 'execute' ? 'active' : ''}
             onClick={() => onChangeMode('execute')}
-            title="Lectura, edicion de codigo y ejecucion de comandos"
+            title="Read, edit code, and run commands"
           >
             <Play size={13} />
-            <span>Ejecutar</span>
+            <span>Execute</span>
           </button>
         </div>
 
-        <div className="segmented" role="group" aria-label="Politica de diffs">
+        <div className="segmented" role="group" aria-label="Diff policy">
           <button
             type="button"
             className={diffPolicy === 'ask' ? 'active' : ''}
             onClick={() => onChangeDiffPolicy('ask')}
-            title="Pedir aprobacion antes de aplicar diffs"
+            title="Request approval before applying diffs"
           >
             <ShieldAlert size={13} />
-            <span>Revisar</span>
+            <span>Review</span>
           </button>
           <button
             type="button"
             className={diffPolicy === 'auto' ? 'active' : ''}
             onClick={() => onChangeDiffPolicy('auto')}
-            title="Aplicar diffs automaticamente con opcion de revertir"
+            title="Apply diffs automatically with a revert option"
           >
             <ShieldCheck size={13} />
             <span>Auto</span>
@@ -144,8 +144,8 @@ export function TopBar({
           type="button"
           className="btn-secondary"
           onClick={onToggleSound}
-          aria-label={soundEnabled ? 'Silenciar avisos sonoros' : 'Activar avisos sonoros'}
-          title={soundEnabled ? 'Avisos sonoros activados (clic para silenciar)' : 'Avisos sonoros silenciados (clic para activar)'}
+          aria-label={soundEnabled ? 'Mute notifications' : 'Enable notifications'}
+          title={soundEnabled ? 'Notifications on (click to mute)' : 'Notifications muted (click to enable)'}
         >
           {soundEnabled ? (
             <Volume2 size={14} style={{ color: 'var(--emerald)' }} />
@@ -158,7 +158,7 @@ export function TopBar({
           type="button"
           className="btn-secondary"
           onClick={onTogglePanel}
-          aria-label={panelOpen ? 'Ocultar panel contextual' : 'Mostrar panel contextual'}
+          aria-label={panelOpen ? 'Hide context panel' : 'Show context panel'}
         >
           {panelOpen ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
           <span>Panel</span>

@@ -16,7 +16,7 @@ export function OpenProjectModal({
   onClose,
   onOpenPath,
 }: OpenProjectModalProps) {
-  const [pathInput, setPathInput] = useState('c:\\Users\\educa\\Documents\\qwen4');
+  const [pathInput, setPathInput] = useState('');
   const [currentDir, setCurrentDir] = useState<string>('');
   const [parentDir, setParentDir] = useState<string | null>(null);
   const [drives, setDrives] = useState<string[]>([]);
@@ -38,7 +38,7 @@ export function OpenProjectModal({
       setDirectories(res.directories);
       setPathInput(res.current_path);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo listar la carpeta');
+      setError(err instanceof Error ? err.message : 'Could not list the folder');
     } finally {
       setLoadingDir(false);
     }
@@ -61,27 +61,27 @@ export function OpenProjectModal({
       await onOpenPath(pathInput.trim());
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error abriendo el proyecto');
+      setError(err instanceof Error ? err.message : 'Could not open the project');
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Abrir proyecto local">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Open local project">
       <div className="modal-card" style={{ maxWidth: '620px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <h2 style={{ margin: 0, fontSize: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <FolderOpen size={17} style={{ color: 'var(--accent)' }} />
-            <span>Abrir carpeta de proyecto local</span>
+            <span>Open a local project folder</span>
           </h2>
-          <button type="button" className="btn-secondary" onClick={onClose} aria-label="Cerrar">
+          <button type="button" className="btn-secondary" onClick={onClose} aria-label="Close">
             <X size={14} />
           </button>
         </div>
 
         <p style={{ margin: 0, fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-          Navega por tus carpetas locales o pega una ruta y pulsa <strong>Abrir esta carpeta</strong>.
+          Browse local folders or paste a path and click <strong>Open this folder</strong>.
         </p>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -90,18 +90,18 @@ export function OpenProjectModal({
               className="text-input"
               value={pathInput}
               onChange={(e) => setPathInput(e.target.value)}
-              placeholder="Ej. C:\proyectos\mi_proyecto"
-              aria-label="Ruta local del proyecto"
+              placeholder="E.g. C:\proyectos\mi_proyecto"
+              aria-label="Local project path"
             />
             <button
               type="button"
               className="btn-secondary"
               onClick={() => void navigateTo(pathInput)}
               disabled={loadingDir || busy}
-              title="Explorar la ruta escrita"
+              title="Browse the entered path"
             >
               <Navigation size={13} />
-              <span>Ir</span>
+              <span>Go</span>
             </button>
           </div>
 
@@ -115,7 +115,7 @@ export function OpenProjectModal({
                 style={{ padding: '4px 8px', fontSize: '12px' }}
               >
                 <ArrowUp size={13} />
-                <span>Subir</span>
+                <span>Up</span>
               </button>
             )}
             {quickPaths.map((q) => (
@@ -146,14 +146,14 @@ export function OpenProjectModal({
             ))}
           </div>
 
-          <div className="folder-browser-list" aria-label="Subcarpetas disponibles">
+          <div className="folder-browser-list" aria-label="Available subfolders">
             {loadingDir ? (
               <div style={{ padding: '12px', color: 'var(--text-muted)', fontSize: '12.5px' }}>
-                Cargando carpetas...
+                Loading folders...
               </div>
             ) : directories.length === 0 ? (
               <div style={{ padding: '12px', color: 'var(--text-muted)', fontSize: '12.5px' }}>
-                No hay subcarpetas en {currentDir || 'esta ubicacion'}.
+                No subfolders in {currentDir || 'this location'}.
               </div>
             ) : (
               directories.map((dir) => (
@@ -184,14 +184,14 @@ export function OpenProjectModal({
               }}
               title={pathInput}
             >
-              Seleccionada: {pathInput}
+              Selected: {pathInput}
             </span>
             <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
               <button type="button" className="btn-secondary" onClick={onClose}>
-                Cancelar
+                Cancel
               </button>
               <button type="submit" className="btn-primary" disabled={busy || !pathInput.trim()}>
-                {busy ? 'Abriendo...' : 'Abrir esta carpeta'}
+                {busy ? 'Opening...' : 'Open this folder'}
               </button>
             </div>
           </div>
@@ -200,7 +200,7 @@ export function OpenProjectModal({
         {projects.length > 0 && (
           <div style={{ borderTop: '1px solid var(--border)', paddingTop: '10px' }}>
             <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginBottom: '6px' }}>
-              PROYECTOS RECIENTES
+              RECENT PROJECTS
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '120px', overflowY: 'auto' }}>
               {projects.map((p) => (

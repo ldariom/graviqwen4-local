@@ -4,13 +4,25 @@ __pycache__/
 node_modules/
 dist/
 .env
-memoria/.cache/
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+memory/.cache/
 *.gguf
 *.zip
 logs/
 *.log
 *.sqlite
+*.sqlite-*
 *.db
+*.db-*
 benchmarks/*.png
 data/
 .pytest_cache/
+
+# Perfil de llama-server calibrado para esta maquina (no versionar)
+config/llama_profile.local.json

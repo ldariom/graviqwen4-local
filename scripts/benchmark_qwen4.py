@@ -1,7 +1,8 @@
-"""Suite completa de benchmarks y criterios de aceptacion de Fase 0 para Qwen4-35B-A3B."""
+"""Complete Phase 0 benchmark suite and acceptance criteria for Qwen4-35B-A3B."""
 
 from __future__ import annotations
 
+import argparse
 import base64
 import io
 import json
@@ -25,11 +26,11 @@ TOOLS_SCHEMA = [
         "type": "function",
         "function": {
             "name": "list_dir",
-            "description": "Lista archivos y subdirectorios de una ruta relativa del proyecto.",
+            "description": "List files and subdirectories at a project-relative path.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "path": {"type": "string", "description": "Ruta relativa dentro del proyecto, ej. '.' o 'backend/app'."}
+                    "path": {"type": "string", "description": "Relative path within the project, e.g. '.' or 'backend/app'."}
                 },
                 "required": ["path"],
             },
@@ -39,7 +40,7 @@ TOOLS_SCHEMA = [
         "type": "function",
         "function": {
             "name": "find_files",
-            "description": "Busca rutas de archivos que coincidan con un patron glob.",
+            "description": "Find file paths matching a glob pattern.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -53,12 +54,12 @@ TOOLS_SCHEMA = [
         "type": "function",
         "function": {
             "name": "grep_search",
-            "description": "Busca texto o expresion regular en el codigo del proyecto usando ripgrep.",
+            "description": "Search project code for text or a regular expression using ripgrep.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "query": {"type": "string", "description": "Texto o regex a buscar."},
-                    "path": {"type": "string", "description": "Subcarpeta o archivo donde buscar."},
+                    "path": {"type": "string", "description": "Subfolder or file to search."},
                 },
                 "required": ["query"],
             },
@@ -68,11 +69,11 @@ TOOLS_SCHEMA = [
         "type": "function",
         "function": {
             "name": "read_file",
-            "description": "Lee un rango acotado de lineas de un archivo.",
+            "description": "Read a bounded line range from a file.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "path": {"type": "string", "description": "Ruta relativa del archivo."},
+                    "path": {"type": "string", "description": "Relative file path."},
                     "start_line": {"type": "integer", "description": "Linea inicial (1-based)."},
                     "end_line": {"type": "integer", "description": "Linea final (inclusiva)."},
                 },
@@ -84,13 +85,13 @@ TOOLS_SCHEMA = [
         "type": "function",
         "function": {
             "name": "edit_file",
-            "description": "Reemplaza un bloque exacto de texto en un archivo.",
+            "description": "Replace an exact text block in a file.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "path": {"type": "string", "description": "Ruta relativa del archivo."},
+                    "path": {"type": "string", "description": "Relative file path."},
                     "target": {"type": "string", "description": "Fragmento exacto actual."},
-                    "replacement": {"type": "string", "description": "Nuevo fragmento que lo sustituye."},
+                    "replacement": {"type": "string", "description": "Replacement fragment."},
                 },
                 "required": ["path", "target", "replacement"],
             },
@@ -111,6 +112,18 @@ def query_gpu_memory() -> dict[str, int]:
     ).strip()
     used, free, total = [int(x.strip()) for x in out.splitlines()[0].split(",")]
     return {"used_mib": used, "free_mib": free, "total_mib": total}
+
+
+def query_gpu_name() -> str:
+    try:
+        out = subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
+            text=True,
+            timeout=10,
+        ).strip()
+        return out.splitlines()[0].strip()
+    except (OSError, subprocess.SubprocessError, IndexError):
+        return "GPU desconocida"
 
 
 def query_system_ram() -> dict[str, float]:
@@ -190,7 +203,7 @@ def start_llama(profile: dict[str, Any], ctx_size: int, mtp: bool, log_name: str
             time.sleep(1.0)
     stop_process(proc)
     log_file.close()
-    raise TimeoutError(f"Timeout esperando /health en {log_name}")
+    raise TimeoutError(f"Timed out waiting for /health in {log_name}")
 
 
 def close_llama(proc: subprocess.Popen[bytes] | None) -> None:
@@ -202,7 +215,7 @@ def close_llama(proc: subprocess.Popen[bytes] | None) -> None:
 
 
 def run_speed_test(client: httpx.Client, base_url: str, label: str) -> dict[str, Any]:
-    # Construir un prompt largo realista (~2000 tokens de codigo Python)
+    # Build a realistic long prompt (~2000 tokens of Python code)
     code_chunk = (
         "class OrderProcessor:\n"
         "    def __init__(self, repo, notifier, tax_rate=0.21):\n"
@@ -218,8 +231,8 @@ def run_speed_test(client: httpx.Client, base_url: str, label: str) -> dict[str,
     )
     long_code = "\n".join(f"# Modulo {idx}\n" + code_chunk for idx in range(22))
     prompt = (
-        "Analiza el siguiente bloque de codigo Python y redacta una lista tecnica detallada de "
-        "5 mejoras de arquitectura, manejo de errores, tipado y concurrencia con ejemplos concretos.\n\n"
+        "Analyze the following Python code block and write a detailed technical list of "
+        "5 improvements to architecture, error handling, typing, and concurrency with concrete examples.\n\n"
         f"```python\n{long_code}\n```"
     )
     t0 = time.monotonic()
@@ -271,7 +284,7 @@ def run_reasoning_test(client: httpx.Client, base_url: str) -> list[dict[str, An
                 "messages": [
                     {
                         "role": "user",
-                        "content": "Un servidor tiene 3 workers y cada peticion tarda 40ms en CPU y 60ms en IO. Cuantas RPS teoricas soporta si es sincrono? Responde breve.",
+                        "content": "A server has 3 workers and each request takes 40 ms of CPU and 60 ms of IO. What theoretical RPS can it handle synchronously? Answer briefly.",
                     }
                 ],
                 "max_tokens": 1024,
@@ -301,62 +314,68 @@ def run_reasoning_test(client: httpx.Client, base_url: str) -> list[dict[str, An
     return results
 
 
-def validate_tool_call(tool_calls: list[dict[str, Any]], expected_names: set[str]) -> tuple[bool, str]:
+def validate_tool_call(tool_calls: list[dict[str, Any]], expected_names: set[str]) -> tuple[bool, bool, str]:
+    """Return (expected tool, structurally valid call, detail).
+
+    A call is valid if it names a defined tool and its arguments are JSON that matches
+    the schema, even when it is not the expected tool (e.g. reading before editing).
+    """
     if not tool_calls:
-        return False, "No devolvio tool_calls"
+        return False, False, "No tool_calls returned"
     tc = tool_calls[0]
     fn = tc.get("function", {})
     name = fn.get("name")
-    if name not in expected_names:
-        return False, f"Herramienta inesperada: {name} (esperada {expected_names})"
+    schema_map = {t["function"]["name"]: t["function"]["parameters"] for t in TOOLS_SCHEMA}
+    if name not in schema_map:
+        return False, False, f"Unknown tool: {name}"
     raw_args = fn.get("arguments", "{}")
     try:
         args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
     except json.JSONDecodeError as exc:
-        return False, f"JSON invalido en arguments: {exc}"
+        return False, False, f"Invalid JSON in arguments: {exc}"
     if not isinstance(args, dict):
-        return False, "arguments no es un objeto JSON"
+        return False, False, "arguments is not a JSON object"
 
-    schema_map = {t["function"]["name"]: t["function"]["parameters"] for t in TOOLS_SCHEMA}
     req = schema_map[name].get("required", [])
     props = schema_map[name].get("properties", {})
     for key in req:
         if key not in args:
-            return False, f"Falta parametro requerido '{key}'"
+            return False, False, f"Missing required parameter '{key}'"
         expected_type = props[key]["type"]
         if expected_type == "string" and not isinstance(args[key], str):
-            return False, f"Parametro '{key}' debe ser string"
+            return False, False, f"Parametro '{key}' debe ser string"
         if expected_type == "integer" and not isinstance(args[key], int):
-            return False, f"Parametro '{key}' debe ser integer"
-    return True, f"{name}({args})"
+            return False, False, f"Parametro '{key}' debe ser integer"
+    if name not in expected_names:
+        return False, True, f"Unexpected tool: {name}({args}) (expected {expected_names})"
+    return True, True, f"{name}({args})"
 
 
 def run_tool_calling_suite(client: httpx.Client, base_url: str) -> dict[str, Any]:
     sys_msg = (
-        "Eres un agente de ingenieria de software en Windows. Usa siempre las herramientas "
-        "disponibles cuando necesites inspeccionar o modificar el proyecto."
+        "You are a software engineering agent on Windows. Always use the available tools "
+        "when you need to inspect or modify the project."
     )
     single_cases: list[tuple[str, set[str]]] = [
-        ("Lista el contenido de la carpeta raiz del proyecto.", {"list_dir"}),
-        ("Explora que hay dentro del subdirectorio 'backend/app'.", {"list_dir"}),
-        ("Encuentra todos los archivos Python (*.py) en el repositorio.", {"find_files"}),
-        ("Busca todos los archivos TypeScript (.tsx) en el proyecto.", {"find_files"}),
-        ("Busca donde aparece la funcion 'verify_jwt' en el codigo.", {"grep_search"}),
-        ("Localiza todas las referencias a 'llama_profile.json' dentro de 'scripts'.", {"grep_search"}),
-        ("Lee las lineas 1 a 80 del archivo 'backend/app/main.py'.", {"read_file"}),
-        ("Muestra las lineas 120 a 160 de 'backend/app/auth.py'.", {"read_file"}),
-        ("Reemplaza 'TIMEOUT = 10' por 'TIMEOUT = 30' en 'backend/app/config.py'.", {"edit_file"}),
-        ("En 'frontend/src/App.tsx', cambia el texto 'Connect' por 'Conectar'.", {"edit_file"}),
-        ("Necesito saber que carpetas hay en 'frontend/src/components'.", {"list_dir"}),
-        ("Busca archivos con extension '.json' en todo el proyecto.", {"find_files"}),
-        ("Busca la cadena 'CUDA_VISIBLE_DEVICES' en el repositorio.", {"grep_search"}),
-        ("Abre las lineas 1 a 50 de 'README.md'.", {"read_file"}),
-        ("En 'scripts/start.ps1', sustituye '8080' por '8081'.", {"edit_file"}),
-        ("Busca donde se define la clase 'AgentLoop' dentro de 'backend'.", {"grep_search"}),
+        ("List the contents of the project root folder.", {"list_dir"}),
+        ("Explore the 'backend/app' subdirectory.", {"list_dir"}),
+        ("Find all Python files (*.py) in the repository.", {"find_files"}),
+        ("Find all TypeScript (.tsx) files in the project.", {"find_files"}),
+        ("Find where the 'verify_jwt' function appears in the code.", {"grep_search"}),
+        ("Find all references to 'llama_profile.json' inside 'scripts'.", {"grep_search"}),
+        ("Read lines 1 to 80 of 'backend/app/main.py'.", {"read_file"}),
+        ("Show lines 120 to 160 of 'backend/app/auth.py'.", {"read_file"}),
+        ("Replace 'TIMEOUT = 10' with 'TIMEOUT = 30' in 'backend/app/config.py'.", {"edit_file"}),
+        ("In 'frontend/src/App.tsx', change the text 'Connect' to 'Connected'.", {"edit_file"}),
+        ("Find out which folders are in 'frontend/src/components'.", {"list_dir"}),
+        ("Find files with the '.json' extension throughout the project.", {"find_files"}),
+        ("Find the string 'CUDA_VISIBLE_DEVICES' in the repository.", {"grep_search"}),
+        ("Open lines 1 to 50 of 'README.md'.", {"read_file"}),
+        ("In 'scripts/start.ps1', replace '8080' with '8081'.", {"edit_file"}),
+        ("Find where the 'AgentLoop' class is defined inside 'backend'.", {"grep_search"}),
     ]
 
     details: list[dict[str, Any]] = []
-    passed = 0
 
     for idx, (prompt, expected) in enumerate(single_cases, start=1):
         resp = client.post(
@@ -374,21 +393,19 @@ def run_tool_calling_suite(client: httpx.Client, base_url: str) -> dict[str, Any
         )
         resp.raise_for_status()
         msg = resp.json()["choices"][0]["message"]
-        ok, info = validate_tool_call(msg.get("tool_calls", []), expected)
-        if ok:
-            passed += 1
-        details.append({"id": idx, "type": "single", "ok": ok, "detail": info})
+        ok, valid, info = validate_tool_call(msg.get("tool_calls", []), expected)
+        details.append({"id": idx, "type": "single", "ok": ok, "valid": valid, "detail": info})
 
-    # 2 flujos encadenados de 2 pasos cada uno = 4 casos adicionales (total 20)
+    # Two chained flows with two steps each = four additional cases (20 total)
     chained_scenarios = [
         {
-            "user": "Encuentra el error en 'backend/app/auth.py' alrededor de la linea 140 leyendo las lineas 130 a 155 y luego corrige 'if token is None:' a 'if not token:'.",
+            "user": "Find the error in 'backend/app/auth.py' around line 140 by reading lines 130 to 155, then fix 'if token is None:' a 'if not token:'.",
             "step1_expected": {"read_file"},
             "tool_output": "138: def verify_jwt(token: str | None):\n139:     if token is None:\n140:         raise ValueError('Invalid JWT signature')\n",
             "step2_expected": {"edit_file"},
         },
         {
-            "user": "Primero busca donde se usa 'DEFAULT_PORT' en 'backend' y despues lee las lineas 1 a 30 de 'backend/app/settings.py'.",
+            "user": "First find where 'DEFAULT_PORT' is used in 'backend', then read lines 1 to 30 of 'backend/app/settings.py'.",
             "step1_expected": {"grep_search"},
             "tool_output": "backend/app/settings.py:12: DEFAULT_PORT = 8080\n",
             "step2_expected": {"read_file"},
@@ -417,10 +434,8 @@ def run_tool_calling_suite(client: httpx.Client, base_url: str) -> dict[str, Any
         r1.raise_for_status()
         msg1 = r1.json()["choices"][0]["message"]
         tcs1 = msg1.get("tool_calls", [])
-        ok1, info1 = validate_tool_call(tcs1, scen["step1_expected"])
-        if ok1:
-            passed += 1
-        details.append({"id": case_id, "type": "chained_1", "ok": ok1, "detail": info1})
+        ok1, valid1, info1 = validate_tool_call(tcs1, scen["step1_expected"])
+        details.append({"id": case_id, "type": "chained_1", "ok": ok1, "valid": valid1, "detail": info1})
         case_id += 1
 
         if tcs1:
@@ -441,25 +456,27 @@ def run_tool_calling_suite(client: httpx.Client, base_url: str) -> dict[str, Any
             )
             r2.raise_for_status()
             msg2 = r2.json()["choices"][0]["message"]
-            ok2, info2 = validate_tool_call(msg2.get("tool_calls", []), scen["step2_expected"])
+            ok2, valid2, info2 = validate_tool_call(msg2.get("tool_calls", []), scen["step2_expected"])
         else:
-            ok2, info2 = False, "Paso 1 no emitio tool_call para encadenar"
-        if ok2:
-            passed += 1
-        details.append({"id": case_id, "type": "chained_2", "ok": ok2, "detail": info2})
+            ok2, valid2, info2 = False, False, "Step 1 did not emit a tool_call to chain"
+        details.append({"id": case_id, "type": "chained_2", "ok": ok2, "valid": valid2, "detail": info2})
         case_id += 1
 
     total = len(details)
+    passed = sum(1 for d in details if d["ok"])
+    valid_passed = sum(1 for d in details if d["valid"])
     return {
         "passed": passed,
+        "valid_passed": valid_passed,
         "total": total,
         "rate_pct": round((passed / total) * 100.0, 1),
+        "valid_rate_pct": round((valid_passed / total) * 100.0, 1),
         "details": details,
     }
 
 
 def create_synthetic_4k_screenshot(out_path: Path) -> None:
-    """Genera una captura 4K (3840x2160) simulando IDE + traceback + boton UI."""
+    """Generate a 4K (3840x2160) screenshot simulating an IDE, traceback, and UI button."""
     img = Image.new("RGB", (3840, 2160), (24, 26, 32))
     draw = ImageDraw.Draw(img)
 
@@ -470,11 +487,11 @@ def create_synthetic_4k_screenshot(out_path: Path) -> None:
         font_lg = ImageFont.load_default()
         font_md = ImageFont.load_default()
 
-    # Barra superior
+    # Top bar
     draw.rectangle([0, 0, 3840, 140], fill=(36, 40, 50))
     draw.text((80, 42), "Qwen4 Local IDE - Workspace: demo-api", fill=(230, 236, 245), font=font_lg)
 
-    # Panel de codigo/terminal con traceback claro
+    # Code/terminal panel with a clear traceback
     draw.rectangle([120, 240, 3720, 1480], fill=(16, 18, 22), outline=(80, 90, 110), width=4)
     lines = [
         "$ pytest tests/test_auth.py",
@@ -492,7 +509,7 @@ def create_synthetic_4k_screenshot(out_path: Path) -> None:
         draw.text((180, y), line, fill=color, font=font_lg)
         y += 120
 
-    # Boton naranja "Retry Sync"
+    # Orange "Retry Sync" button
     draw.rounded_rectangle([180, 1620, 760, 1800], radius=24, fill=(235, 115, 25))
     draw.text((285, 1675), "Retry Sync", fill=(255, 255, 255), font=font_lg)
     draw.text((840, 1685), "Status: Waiting for user confirmation", fill=(180, 190, 205), font=font_md)
@@ -524,9 +541,9 @@ def run_vision_test(client: httpx.Client, base_url: str) -> dict[str, Any]:
                         {
                             "type": "text",
                             "text": (
-                                "Lee esta captura de pantalla y responde exactamente con estos 4 datos: "
-                                "1) ruta del archivo del traceback, 2) numero de linea exacto, "
-                                "3) mensaje de excepcion completo, 4) texto del boton naranja."
+                                "Read this screenshot and answer with exactly these four facts: "
+                                "1) traceback file path, 2) exact line number, "
+                                "3) full exception message, 4) orange button text."
                             ),
                         },
                         {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}},
@@ -572,8 +589,8 @@ def run_context_64k_test(profile: dict[str, Any]) -> dict[str, Any]:
             "    total = sum(v * scale for v in values)\n"
             "    return round(total / max(len(values), 1), 4)\n\n"
         )
-        parts = [f"# Archivo dummy_{i}.py\n{filler_block}" for i in range(180)]
-        parts.insert(90, '# NEEDLE_SECRET: el codigo de autorizacion de despliegue local es "QWEN4-BLACKWELL-7742".\n')
+        parts = [f"# Dummy file_{i}.py\n{filler_block}" for i in range(180)]
+        parts.insert(90, '# NEEDLE_SECRET: the local deployment authorization code is "QWEN4-BLACKWELL-7742".\n')
         big_context = "\n".join(parts)
 
         with httpx.Client(timeout=180.0) as client:
@@ -585,7 +602,7 @@ def run_context_64k_test(profile: dict[str, Any]) -> dict[str, Any]:
                     "messages": [
                         {
                             "role": "user",
-                            "content": f"{big_context}\n\nPregunta: Cual es exactamente el codigo de autorizacion NEEDLE_SECRET en los archivos anteriores?",
+                            "content": f"{big_context}\n\nQuestion: What exactly is the NEEDLE_SECRET authorization code in the preceding files?",
                         }
                     ],
                     "max_tokens": 128,
@@ -624,6 +641,8 @@ def write_markdown_report(report: dict[str, Any], out_md: Path) -> None:
     ctx64 = report["context_64k"]
 
     vram_total = report["baseline_gpu"]["total_mib"] / 1024.0
+    # A 1.4 GB free margin matches the report target of 14.5 GB on a 16 GB card.
+    vram_target_gb = vram_total - 1.4
     vram_load_gb = report["after_load_32k"]["gpu"]["used_mib"] / 1024.0
     vram_peak_vision_gb = vision["gpu_after"]["used_mib"] / 1024.0
     ram_min_free = min(
@@ -631,33 +650,36 @@ def write_markdown_report(report: dict[str, Any], out_md: Path) -> None:
         mtp_on["ram_after"]["available_gb"],
         vision["ram_after"]["available_gb"],
     )
+    variant = report.get("variant", "UD-IQ3_XXS")
+    gpu_name = report.get("gpu_name", "RTX 5070 Ti")
 
     lines = [
-        "# Resultados Fase 0 — Qwen4-35B-A3B (`UD-IQ3_XXS`) en RTX 5070 Ti",
+        f"# Phase 0 results — Qwen4-35B-A3B (`{variant}`) on {gpu_name}",
         "",
-        f"- **Perfil calibrado:** `--n-cpu-moe {report['profile_n_cpu_moe']}` · `-c 32768` · `-np 1` · `--lazy-mode on` · `-ot per_layer_token_embd=CPU`",
-        f"- **Baseline escritorio antes de cargar modelo:** VRAM usada `{report['baseline_gpu']['used_mib']} MiB` / `{report['baseline_gpu']['total_mib']} MiB` (`{report['baseline_gpu']['free_mib']} MiB` libres) · RAM libre `{report['baseline_ram']['available_gb']} GB` / `{report['baseline_ram']['total_gb']} GB`",
+        f"- **Calibrated profile:** `--n-cpu-moe {report['profile_n_cpu_moe']}` · `-c 32768` · `-np 1` · `--lazy-mode on` · `-ot per_layer_token_embd=CPU`",
+        f"- **Desktop baseline before loading the model:** VRAM used `{report['baseline_gpu']['used_mib']} MiB` / `{report['baseline_gpu']['total_mib']} MiB` (`{report['baseline_gpu']['free_mib']} MiB` free) · Free RAM `{report['baseline_ram']['available_gb']} GB` / `{report['baseline_ram']['total_gb']} GB`",
         "",
-        "## 1. Criterios de Aceptacion (Seccion 7.1 del Informe)",
+        "## 1. Acceptance criteria",
         "",
-        "| Criterio | Objetivo | Resultado medido | Estado |",
+        "| Criterion | Target | Measured result | Status |",
         "| :--- | :--- | :--- | :---: |",
-        f"| **VRAM estable bajo carga (`-c 32768` + multimodal)** | ≤ 14.5 GB (de ~{vram_total:.1f} GB) | Carga: `{vram_load_gb:.2f} GB` · Pico vision: `{vram_peak_vision_gb:.2f} GB` | {'PASS' if vram_peak_vision_gb <= 14.5 else 'WARN'} |",
-        f"| **RAM libre del sistema** | ≥ 4.0 GB | Minima libre: `{ram_min_free:.2f} GB` | {'PASS' if ram_min_free >= 4.0 else 'FAIL'} |",
-        f"| **Velocidad de generacion (MTP ON)** | ≥ 15–20 tok/s | `{mtp_on['gen_tps']} tok/s` (prefill `{mtp_on['prompt_tps']} tok/s`) | {'PASS' if (mtp_on['gen_tps'] or 0) >= 15 else 'FAIL'} |",
-        f"| **Fiabilidad tool calling (`--jinja`)** | ≥ 95 % (≥ 19/20) | `{tools['passed']}/{tools['total']} ({tools['rate_pct']} %)` | {'PASS' if tools['rate_pct'] >= 95.0 else 'FAIL'} |",
-        f"| **Vision multimodal (4K → 1280 px)** | Lectura exacta UI + traceback | `{vision['passed']}` (`{vision['checks']}`) | {'PASS' if vision['passed'] else 'FAIL'} |",
+        f"| **Stable VRAM under load (`-c 32768` + multimodal)** | ≤ {vram_target_gb:.1f} GB (of ~{vram_total:.1f} GB) | Loaded: `{vram_load_gb:.2f} GB` · Vision peak: `{vram_peak_vision_gb:.2f} GB` | {'PASS' if vram_peak_vision_gb <= vram_target_gb else 'WARN'} |",
+        f"| **Free RAM in the system** | ≥ 4.0 GB | Minimum free: `{ram_min_free:.2f} GB` | {'PASS' if ram_min_free >= 4.0 else 'FAIL'} |",
+        f"| **Generation speed (MTP ON)** | ≥ 15–20 tok/s | `{mtp_on['gen_tps']} tok/s` (prefill `{mtp_on['prompt_tps']} tok/s`) | {'PASS' if (mtp_on['gen_tps'] or 0) >= 15 else 'FAIL'} |",
+        f"| **Tool calling: valid call (`--jinja`, JSON + schema)** | ≥ 95 % (≥ 19/20) | `{tools['valid_passed']}/{tools['total']} ({tools['valid_rate_pct']} %)` | {'PASS' if tools['valid_rate_pct'] >= 95.0 else 'FAIL'} |",
+        f"| **Tool calling: expected tool on first attempt** | ≥ 95 % (≥ 19/20) | `{tools['passed']}/{tools['total']} ({tools['rate_pct']} %)` | {'PASS' if tools['rate_pct'] >= 95.0 else 'FAIL'} |",
+        f"| **Multimodal vision (4K → 1280 px)** | Accurate reading of UI and traceback | `{vision['passed']}` (`{vision['checks']}`) | {'PASS' if vision['passed'] else 'FAIL'} |",
         "",
-        "## 2. Comparativa MTP ON vs MTP OFF (`-c 32768`)",
+        "## 2. MTP on versus off (`-c 32768`)",
         "",
-        "| Modo | Prompt tok/s | Generacion tok/s | Tiempo (s) |",
+        "| Mode | Prompt tok/s | Generation tok/s | Time (s) |",
         "| :--- | :---: | :---: | :---: |",
         f"| **MTP ON (`draft-mtp`, max 3)** | `{mtp_on['prompt_tps']}` | `{mtp_on['gen_tps']}` | `{mtp_on['elapsed_s']}` |",
         f"| **MTP OFF** | `{mtp_off['prompt_tps']}` | `{mtp_off['gen_tps']}` | `{mtp_off['elapsed_s']}` |",
         "",
-        "## 3. Control de `reasoning_effort`",
+        "## 3. `reasoning_effort` control",
         "",
-        "| Modo | Tiempo (s) | Tokens salida | `reasoning_content` (chars) | `content` (chars) | Tag `<think>` en content |",
+        "| Mode | Time (s) | Output tokens | `reasoning_content` (chars) | `content` (chars) | `<think>` tag in content |",
         "| :--- | :---: | :---: | :---: | :---: | :---: |",
     ]
     for r in report["reasoning"]:
@@ -668,10 +690,10 @@ def write_markdown_report(report: dict[str, Any], out_md: Path) -> None:
     lines.extend(
         [
             "",
-            "## 4. Escalado de Contexto (`-c 65536`)",
+            "## 4. Context scaling (`-c 65536`)",
             "",
-            f"- **Resultado:** `{ctx64.get('ok')}` · `prompt_tokens={ctx64.get('prompt_tokens')}` · `prompt_tps={ctx64.get('prompt_tps')}`",
-            f"- **VRAM usada:** `{ctx64.get('gpu_after', {}).get('used_mib')} MiB` · **RAM libre:** `{ctx64.get('ram_after', {}).get('available_gb')} GB`",
+            f"- **Result:** `{ctx64.get('ok')}` · `prompt_tokens={ctx64.get('prompt_tokens')}` · `prompt_tps={ctx64.get('prompt_tps')}`",
+            f"- **VRAM used:** `{ctx64.get('gpu_after', {}).get('used_mib')} MiB` · **Free RAM:** `{ctx64.get('ram_after', {}).get('available_gb')} GB`",
             "",
         ]
     )
@@ -682,11 +704,26 @@ def write_markdown_report(report: dict[str, Any], out_md: Path) -> None:
 
 
 def main() -> int:
-    if not PROFILE_PATH.exists():
-        print(f"ERROR: Falta {PROFILE_PATH}. Ejecuta primero calibrate_vram.py", file=sys.stderr)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--profile",
+        type=Path,
+        default=PROFILE_PATH,
+        help="JSON profile generated by calibrate_vram.py (default config/llama_profile.json).",
+    )
+    parser.add_argument(
+        "--tag",
+        default="",
+        help="Report suffix (phase0_report_<tag>.json) to avoid overwriting another machine or model.",
+    )
+    args = parser.parse_args()
+    profile_path: Path = args.profile
+
+    if not profile_path.exists():
+        print(f"ERROR: Missing {profile_path}. Run calibrate_vram.py first", file=sys.stderr)
         return 1
 
-    profile = json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
+    profile = json.loads(profile_path.read_text(encoding="utf-8"))
     base_url = f"http://{profile['host']}:{profile['port']}"
     BENCH_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -694,53 +731,56 @@ def main() -> int:
     baseline_ram = query_system_ram()
 
     report: dict[str, Any] = {
+        "variant": Path(profile["model_path"]).parent.name,
+        "gpu_name": query_gpu_name().replace("NVIDIA GeForce ", ""),
         "profile_n_cpu_moe": profile["n_cpu_moe"],
         "baseline_gpu": baseline_gpu,
         "baseline_ram": baseline_ram,
     }
 
-    # Ronda 1: MTP ON (-c 32768) -> memoria, speed MTP ON, reasoning, tool calling (20 casos), vision
+    # Round 1: MTP on (-c 32768) -> memory, speed, reasoning, tool calling (20 cases), vision
     proc: subprocess.Popen[bytes] | None = None
     try:
-        print("[1/5] Arrancando llama-server con MTP ON (-c 32768)...", flush=True)
+        print("[1/5] Starting llama-server with MTP on (-c 32768)...", flush=True)
         proc = start_llama(profile, ctx_size=32768, mtp=True, log_name="bench_mtp_on.log")
         report["after_load_32k"] = {"gpu": query_gpu_memory(), "ram": query_system_ram()}
 
         with httpx.Client(timeout=180.0) as client:
-            print("[2/5] Midiendo velocidad MTP ON...", flush=True)
+            print("[2/5] Measuring speed MTP ON...", flush=True)
             report["speed_mtp_on"] = run_speed_test(client, base_url, "MTP ON")
 
-            print("[3/5] Probando reasoning_effort (off/low/high)...", flush=True)
+            print("[3/5] Testing reasoning_effort (off/low/high)...", flush=True)
             report["reasoning"] = run_reasoning_test(client, base_url)
 
-            print("[4/5] Ejecutando suite de 20 tool calls...", flush=True)
+            print("[4/5] Running 20 tool-call tests...", flush=True)
             report["tool_calling"] = run_tool_calling_suite(client, base_url)
 
-            print("[5/5] Ejecutando prueba multimodal 4K -> 1280 px...", flush=True)
+            print("[5/5] Running multimodal test 4K -> 1280 px...", flush=True)
             report["vision"] = run_vision_test(client, base_url)
     finally:
         close_llama(proc)
 
-    # Ronda 2: MTP OFF (-c 32768) para comparativa directa
+    # Round 2: MTP off (-c 32768) for direct comparison
     proc = None
     try:
-        print("[EXTRA 1/2] Midiendo velocidad MTP OFF (-c 32768)...", flush=True)
+        print("[EXTRA 1/2] Measuring speed MTP OFF (-c 32768)...", flush=True)
         proc = start_llama(profile, ctx_size=32768, mtp=False, log_name="bench_mtp_off.log")
         with httpx.Client(timeout=180.0) as client:
             report["speed_mtp_off"] = run_speed_test(client, base_url, "MTP OFF")
     finally:
         close_llama(proc)
 
-    # Ronda 3: Escalado a -c 65536
-    print("[EXTRA 2/2] Probando escalado a -c 65536...", flush=True)
+    # Round 3: Scale to -c 65536
+    print("[EXTRA 2/2] Testing scale a -c 65536...", flush=True)
     report["context_64k"] = run_context_64k_test(profile)
 
-    json_path = BENCH_DIR / "fase0_report.json"
-    md_path = BENCH_DIR / "FASE0_RESULTADOS.md"
+    suffix = f"_{args.tag}" if args.tag else ""
+    json_path = BENCH_DIR / f"phase0_report{suffix}.json"
+    md_path = BENCH_DIR / f"phase0_results{suffix}.md"
     json_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     write_markdown_report(report, md_path)
 
-    print(f"\nBenchmark completado. Reportes en:\n- {json_path}\n- {md_path}")
+    print(f"\nBenchmark complete. Reports at:\n- {json_path}\n- {md_path}")
     return 0
 
 

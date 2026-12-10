@@ -1,8 +1,9 @@
-# Constitución Operativa — `Qwen4 Local Antigravity` (`AGENTS.md`)
+# Operating Constitution — Qwen4 Local Antigravity
 
-Archivo de memoria procedimental preventiva (*Capa L0*). Debe mantenerse siempre compacto (`< 12.000 bytes`, lejos del límite duro de `24.000 bytes` de Antigravity).
+Preventive procedural memory (Layer L0). Keep this file compact (< 12,000 bytes, well below Antigravity's hard 24,000-byte limit).
 
-## Protocolo de Memoria Persistente (Capas L0–L3)
-1. **Consulta previa obligatoria:** Antes de depurar fallos no triviales o modificar subsistemas críticos, consulta `memory_search` sobre este espacio de trabajo o abre el ámbito exacto desde [`memoria/MEMORIA_INDICE.md`](memoria/MEMORIA_INDICE.md).
-2. **Compuerta Anti-Envenenamiento (`PROVISIONAL` -> `VERIFIED`):** Toda solución verificada con compilador/tests en verde se consolida mediante `memory_record` con **Trampa Semántica** y **Provenance**.
-3. **Ascenso modular ($N \ge 2$):** Las reglas recurrentes verificadas se promueven a archivos condicionales en `.agents/rules/` (`trigger: model_decision`), nunca engordando `AGENTS.md`.
+## Persistent-memory protocol (Layers L0–L3)
+
+1. **Required prior lookup:** Before debugging non-trivial failures or modifying critical subsystems, run `memory_search` for this workspace or open the exact scope from [`memory/MEMORY_INDEX.md`](memory/MEMORY_INDEX.md).
+2. **Anti-poisoning gate (`PROVISIONAL` → `VERIFIED`):** Consolidate every solution verified by a green compiler/test run using `memory_record`, including a **Semantic Trap** and **Provenance**.
+3. **Modular promotion (N ≥ 2):** Promote recurring verified rules to conditional files under `.agents/rules/` (`trigger: model_decision`); never bloat this file.

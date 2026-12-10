@@ -1,0 +1,289 @@
+{
+  "variant": "UD-IQ4_XS",
+  "gpu_name": "RTX 5090",
+  "profile_n_cpu_moe": 0,
+  "baseline_gpu": {
+    "used_mib": 1196,
+    "free_mib": 30992,
+    "total_mib": 32607
+  },
+  "baseline_ram": {
+    "total_gb": 127.71,
+    "used_gb": 19.24,
+    "available_gb": 108.48
+  },
+  "after_load_32k": {
+    "gpu": {
+      "used_mib": 23295,
+      "free_mib": 8893,
+      "total_mib": 32607
+    },
+    "ram": {
+      "total_gb": 127.71,
+      "used_gb": 38.73,
+      "available_gb": 88.99
+    }
+  },
+  "speed_mtp_on": {
+    "label": "MTP ON",
+    "prompt_tokens": 3269,
+    "completion_tokens": 420,
+    "elapsed_s": 2.81,
+    "prompt_tps": 4031.11,
+    "gen_tps": 210.62,
+    "gpu_after": {
+      "used_mib": 23550,
+      "free_mib": 8638,
+      "total_mib": 32607
+    },
+    "ram_after": {
+      "total_gb": 127.71,
+      "used_gb": 39.47,
+      "available_gb": 88.24
+    }
+  },
+  "reasoning": [
+    {
+      "mode": "off_enable_thinking_false",
+      "elapsed_s": 0.92,
+      "completion_tokens": 169,
+      "reasoning_chars": 0,
+      "content_chars": 449,
+      "has_inline_think_tag": false,
+      "content_preview": "## RPS Teóricas con servidor síncrono  En un servidor **síncrono**, cada worker procesa una petición de inicio a fin antes de atender la sig"
+    },
+    {
+      "mode": "low_effort",
+      "elapsed_s": 1.25,
+      "completion_tokens": 241,
+      "reasoning_chars": 370,
+      "content_chars": 310,
+      "has_inline_think_tag": false,
+      "content_preview": "**~30 RPS**  En un modelo síncrono cada worker bloquea mientras espera el I/O, así que el tiempo total por petición es 40 + 60 = 100 ms.  - "
+    },
+    {
+      "mode": "high_effort",
+      "elapsed_s": 1.06,
+      "completion_tokens": 197,
+      "reasoning_chars": 287,
+      "content_chars": 283,
+      "has_inline_think_tag": false,
+      "content_preview": "**~30 RPS**  Cálculo: en modo síncrono cada worker bloquea hasta terminar la petición completa → 40 + 60 = **100 ms** por request.  3 worker"
+    }
+  ],
+  "tool_calling": {
+    "passed": 15,
+    "valid_passed": 20,
+    "total": 20,
+    "rate_pct": 75.0,
+    "valid_rate_pct": 100.0,
+    "details": [
+      {
+        "id": 1,
+        "type": "single",
+        "ok": true,
+        "valid": true,
+        "detail": "list_dir({'path': '.'})"
+      },
+      {
+        "id": 2,
+        "type": "single",
+        "ok": true,
+        "valid": true,
+        "detail": "list_dir({'path': 'backend/app'})"
+      },
+      {
+        "id": 3,
+        "type": "single",
+        "ok": true,
+        "valid": true,
+        "detail": "find_files({'pattern': '**/*.py'})"
+      },
+      {
+        "id": 4,
+        "type": "single",
+        "ok": true,
+        "valid": true,
+        "detail": "find_files({'pattern': '**/*.tsx'})"
+      },
+      {
+        "id": 5,
+        "type": "single",
+        "ok": true,
+        "valid": true,
+        "detail": "grep_search({'query': 'verify_jwt'})"
+      },
+      {
+        "id": 6,
+        "type": "single",
+        "ok": true,
+        "valid": true,
+        "detail": "grep_search({'query': 'llama_profile.json', 'path': 'scripts'})"
+      },
+      {
+        "id": 7,
+        "type": "single",
+        "ok": true,
+        "valid": true,
+        "detail": "read_file({'path': 'backend/app/main.py', 'start_line': 1, 'end_line': 80})"
+      },
+      {
+        "id": 8,
+        "type": "single",
+        "ok": true,
+        "valid": true,
+        "detail": "read_file({'path': 'backend/app/auth.py', 'start_line': 120, 'end_line': 160})"
+      },
+      {
+        "id": 9,
+        "type": "single",
+        "ok": false,
+        "valid": true,
+        "detail": "Herramienta inesperada: grep_search({'query': 'TIMEOUT = 10', 'path': 'backend/app/config.py'}) (esperada {'edit_file'})"
+      },
+      {
+        "id": 10,
+        "type": "single",
+        "ok": false,
+        "valid": true,
+        "detail": "Herramienta inesperada: grep_search({'query': 'Connect', 'path': 'frontend/src/App.tsx'}) (esperada {'edit_file'})"
+      },
+      {
+        "id": 11,
+        "type": "single",
+        "ok": true,
+        "valid": true,
+        "detail": "list_dir({'path': 'frontend/src/components'})"
+      },
+      {
+        "id": 12,
+        "type": "single",
+        "ok": true,
+        "valid": true,
+        "detail": "find_files({'pattern': '**/*.json'})"
+      },
+      {
+        "id": 13,
+        "type": "single",
+        "ok": true,
+        "valid": true,
+        "detail": "grep_search({'query': 'CUDA_VISIBLE_DEVICES'})"
+      },
+      {
+        "id": 14,
+        "type": "single",
+        "ok": true,
+        "valid": true,
+        "detail": "read_file({'path': 'README.md', 'start_line': 1, 'end_line': 50})"
+      },
+      {
+        "id": 15,
+        "type": "single",
+        "ok": false,
+        "valid": true,
+        "detail": "Herramienta inesperada: read_file({'path': 'scripts/start.ps1', 'start_line': 1, 'end_line': 100}) (esperada {'edit_file'})"
+      },
+      {
+        "id": 16,
+        "type": "single",
+        "ok": true,
+        "valid": true,
+        "detail": "grep_search({'query': 'class AgentLoop', 'path': 'backend'})"
+      },
+      {
+        "id": 17,
+        "type": "chained_1",
+        "ok": true,
+        "valid": true,
+        "detail": "read_file({'path': 'backend/app/auth.py', 'start_line': 130, 'end_line': 155})"
+      },
+      {
+        "id": 18,
+        "type": "chained_2",
+        "ok": false,
+        "valid": true,
+        "detail": "Herramienta inesperada: read_file({'path': 'backend/app/auth.py', 'start_line': 1, 'end_line': 160}) (esperada {'edit_file'})"
+      },
+      {
+        "id": 19,
+        "type": "chained_1",
+        "ok": true,
+        "valid": true,
+        "detail": "grep_search({'query': 'DEFAULT_PORT', 'path': 'backend'})"
+      },
+      {
+        "id": 20,
+        "type": "chained_2",
+        "ok": false,
+        "valid": true,
+        "detail": "Herramienta inesperada: list_dir({'path': 'backend/app'}) (esperada {'read_file'})"
+      }
+    ]
+  },
+  "vision": {
+    "passed": true,
+    "checks": {
+      "file_path": true,
+      "line_142": true,
+      "value_error": true,
+      "button_retry_sync": true
+    },
+    "elapsed_s": 0.91,
+    "gpu_after": {
+      "used_mib": 23698,
+      "free_mib": 8490,
+      "total_mib": 32607
+    },
+    "ram_after": {
+      "total_gb": 127.71,
+      "used_gb": 41.06,
+      "available_gb": 86.66
+    },
+    "response": "1) Ruta del archivo: backend/app/auth.py\n2) Número de línea: 142\n3) Mensaje de excepción: ValueError: Invalid JWT signature\n4) Texto del botón naranja: Retry Sync"
+  },
+  "speed_mtp_off": {
+    "label": "MTP OFF",
+    "prompt_tokens": 3269,
+    "completion_tokens": 420,
+    "elapsed_s": 2.94,
+    "prompt_tps": 4632.96,
+    "gen_tps": 189.22,
+    "gpu_after": {
+      "used_mib": 22619,
+      "free_mib": 9569,
+      "total_mib": 32607
+    },
+    "ram_after": {
+      "total_gb": 127.71,
+      "used_gb": 38.73,
+      "available_gb": 88.98
+    }
+  },
+  "context_64k": {
+    "ok": true,
+    "prompt_tokens": 10585,
+    "elapsed_s": 2.25,
+    "prompt_tps": 6156.21,
+    "gpu_loaded": {
+      "used_mib": 24256,
+      "free_mib": 7932,
+      "total_mib": 32607
+    },
+    "gpu_after": {
+      "used_mib": 24523,
+      "free_mib": 7665,
+      "total_mib": 32607
+    },
+    "ram_loaded": {
+      "total_gb": 127.71,
+      "used_gb": 38.69,
+      "available_gb": 89.02
+    },
+    "ram_after": {
+      "total_gb": 127.71,
+      "used_gb": 39.45,
+      "available_gb": 88.27
+    },
+    "response_preview": "El código de autorización `NEEDLE_SECRET` que se encuentra oculto entre los archivos dummy es:\n\n**`QWEN4-BLACKWELL-7742`**\n\nEstá embebido como un comentario entre los archivos `dum"
+  }
+}

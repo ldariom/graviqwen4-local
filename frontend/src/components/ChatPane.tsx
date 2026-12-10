@@ -28,12 +28,12 @@ import type {
 } from '../types';
 
 const PHASE_LABELS: Record<RunPhase, string> = {
-  prefill: 'Procesando contexto (prefill)...',
-  thinking: 'Razonando...',
-  tool_draft: 'Generando llamada a herramienta...',
-  responding: 'Escribiendo respuesta...',
-  tool_exec: 'Ejecutando herramienta local...',
-  waiting_approval: 'Esperando tu aprobacion en el panel derecho...',
+  prefill: 'Processing context (prefill)...',
+  thinking: 'Reasoning...',
+  tool_draft: 'Generating tool call...',
+  responding: 'Writing response...',
+  tool_exec: 'Running local tool...',
+  waiting_approval: 'Waiting for your approval in the right panel...',
 };
 
 interface ChatPaneProps {
@@ -78,7 +78,7 @@ function ThinkingBlock({ text, streaming = false }: { text: string; streaming?: 
       <button type="button" className="thinking-toggle" onClick={() => setOpen((v) => !v)}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
           {streaming ? <span className="pulse-dot" /> : <Brain size={13} />}
-          <span>{streaming ? 'Razonando...' : `Pensamiento (${text.length} caracteres)`}</span>
+          <span>{streaming ? 'Reasoning...' : `Reasoning (${text.length} characters)`}</span>
         </span>
         {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
       </button>
@@ -139,11 +139,11 @@ function ToolCallCard({
       </button>
       {open && (
         <div className="tool-body">
-          <div style={{ color: 'var(--text-muted)', marginBottom: '4px' }}>Argumentos:</div>
+          <div style={{ color: 'var(--text-muted)', marginBottom: '4px' }}>Arguments:</div>
           <div>{argsText}</div>
           {outputText && (
             <>
-              <div style={{ color: 'var(--text-muted)', margin: '8px 0 4px' }}>Resultado:</div>
+              <div style={{ color: 'var(--text-muted)', margin: '8px 0 4px' }}>Result:</div>
               <div>{outputText}</div>
             </>
           )}
@@ -270,9 +270,9 @@ export function ChatPane({
       {dragging && (
         <div className="drop-overlay">
           <UploadCloud size={34} />
-          <strong>Suelta imagenes o videos para analizarlos con Qwen4</strong>
+          <strong>Drop images or videos for Qwen4 to analyze</strong>
           <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-            Las capturas 4K se optimizan automaticamente a 1280 px
+            4K screenshots are automatically resized to 1280 px
           </span>
         </div>
       )}
@@ -281,7 +281,7 @@ export function ChatPane({
         {errorMsg && (
           <div className="error-banner" style={{ maxWidth: '880px', margin: '0 auto', width: '100%' }}>
             <span>{errorMsg}</span>
-            <button type="button" onClick={onDismissError} aria-label="Cerrar error">
+            <button type="button" onClick={onDismissError} aria-label="Dismiss error">
               <X size={14} />
             </button>
           </div>
@@ -289,13 +289,13 @@ export function ChatPane({
 
         {!hasProject ? (
           <div className="empty-state">
-            <h2 style={{ margin: '0 0 8px', fontSize: '18px' }}>GraviQwen 4: Agente local</h2>
+            <h2 style={{ margin: '0 0 8px', fontSize: '18px' }}>GraviQwen 4: Local Agent</h2>
             <p style={{ margin: '0 0 16px', color: 'var(--text-secondary)', fontSize: '13px' }}>
-              Abre una carpeta de proyecto local para empezar a inspeccionar codigo, aprobar diffs y
-              analizar capturas o videos con Qwen4-35B-A3B 100 % en local.
+              Open a local project folder to inspect code, review diffs, and
+              analyze screenshots or videos entirely locally with Qwen4-35B-A3B.
             </p>
             <button type="button" className="btn-primary" onClick={onOpenProjectModal}>
-              Abrir carpeta de proyecto
+              Open project folder
             </button>
           </div>
         ) : (
@@ -304,7 +304,7 @@ export function ChatPane({
               <div className="msg-row">
                 <div className="thinking-box" style={{ borderColor: 'rgba(139, 92, 246, 0.45)', background: 'rgba(139, 92, 246, 0.08)' }}>
                   <div className="thinking-toggle" style={{ color: '#c4b5fd' }}>
-                    <span>Contexto compacto automaticamente para liberar ventana</span>
+                    <span>Context compacted automatically to free space</span>
                   </div>
                   <div className="thinking-body">{compactedSummary}</div>
                 </div>
@@ -314,11 +314,11 @@ export function ChatPane({
             {visibleMessages.length === 0 && !isRunning && (
               <div className="empty-state">
                 <h3 style={{ margin: '0 0 6px', fontSize: '15px' }}>
-                  Sesion lista en modo {mode === 'plan' ? 'Planificacion' : 'Ejecucion'}
+                  Session ready in {mode === 'plan' ? 'Planning' : 'Execution'}
                 </h3>
                 <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '12.5px' }}>
-                  Describe la tarea, pega una captura con Ctrl+V o arrastra un video corto para que
-                  Qwen4 inspeccione el proyecto.
+                  Describe your task, paste a screenshot with Ctrl+V, or drag in a short video so
+                  Qwen4 can inspect the project.
                 </p>
               </div>
             )}
@@ -332,7 +332,7 @@ export function ChatPane({
                         {m.attachments.map((aid) => (
                           <span key={aid} className="pill">
                             <Paperclip size={11} />
-                            <span>Adjunto {aid.slice(0, 6)}</span>
+                            <span>Attachment {aid.slice(0, 6)}</span>
                           </span>
                         ))}
                       </div>
@@ -393,7 +393,7 @@ export function ChatPane({
                           <span className="pulse-dot" style={{ background: 'var(--accent)' }} />
                           <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{dt.name}</span>
                           <span style={{ color: 'var(--text-muted)' }}>
-                            ({(dt.chars / 1024).toFixed(1)} KB generados...)
+                            ({(dt.chars / 1024).toFixed(1)} KB generated...)
                           </span>
                         </span>
                       </div>
@@ -448,7 +448,7 @@ export function ChatPane({
                   <button
                     type="button"
                     onClick={() => onRemoveAttachment(att.id)}
-                    aria-label={`Quitar ${att.original_filename}`}
+                    aria-label={`Remove ${att.original_filename}`}
                     style={{ padding: '2px' }}
                   >
                     <X size={12} />
@@ -466,8 +466,8 @@ export function ChatPane({
             onPaste={handlePaste}
             placeholder={
               hasProject
-                ? 'Escribe instrucciones para GraviQwen 4 (Enter para enviar, Shift+Enter salto, Ctrl+V para pegar captura)...'
-                : 'Abre un proyecto local primero...'
+                ? 'Write instructions for GraviQwen 4 (Enter to send, Shift+Enter for a new line, Ctrl+V to paste a screenshot)...'
+                : 'Open a local project first...'
             }
             disabled={!hasSession || isRunning}
           />
@@ -491,44 +491,44 @@ export function ChatPane({
                 className="btn-secondary"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={!hasProject || uploadingMedia || isRunning}
-                title="Adjuntar captura o video"
+                title="Attach screenshot or video"
               >
                 <Paperclip size={13} />
-                <span>{uploadingMedia ? 'Procesando...' : 'Adjuntar'}</span>
+                <span>{uploadingMedia ? 'Processing...' : 'Attach'}</span>
               </button>
 
-              <label className="checkbox-label" title="Desactivar redimensionado automatico a 1280 px">
+              <label className="checkbox-label" title="Disable automatic resizing to 1280 px">
                 <input
                   type="checkbox"
                   checked={keepOriginalImage}
                   onChange={(e) => onChangeKeepOriginalImage(e.target.checked)}
                 />
-                <span>Resolucion original</span>
+                <span>Original resolution</span>
               </label>
 
-              <label className="checkbox-label" title="Permite ejecutar comandos de solo lectura sin pedir confirmacion">
+              <label className="checkbox-label" title="Run read-only commands without confirmation">
                 <input
                   type="checkbox"
                   checked={autoApproveReadonly}
                   onChange={(e) => onChangeAutoApproveReadonly(e.target.checked)}
                 />
                 <Terminal size={12} />
-                <span>Auto lectura</span>
+                <span>Auto-read</span>
               </label>
 
               <label style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                 <Brain size={12} style={{ color: 'var(--amber)' }} />
                 <select
-                  aria-label="Esfuerzo de razonamiento"
+                  aria-label="Reasoning effort"
                   className="select-compact"
                   style={{ padding: '3px 7px', fontSize: '12px' }}
                   value={reasoningEffort}
                   onChange={(e) => onChangeReasoningEffort(e.target.value as ReasoningEffort)}
                 >
-                  <option value="off">Pensamiento: off</option>
-                  <option value="low">Pensamiento: low</option>
-                  <option value="high">Pensamiento: high</option>
-                  <option value="xhigh">Pensamiento: xhigh</option>
+                  <option value="off">Reasoning: off</option>
+                  <option value="low">Reasoning: low</option>
+                  <option value="high">Reasoning: high</option>
+                  <option value="xhigh">Reasoning: xhigh</option>
                 </select>
               </label>
             </div>
@@ -537,7 +537,7 @@ export function ChatPane({
               {isRunning ? (
                 <button type="button" className="btn-danger" onClick={onStopRun}>
                   <Square size={13} />
-                  <span>Detener</span>
+                  <span>Stop</span>
                 </button>
               ) : (
                 <button
@@ -547,7 +547,7 @@ export function ChatPane({
                   disabled={!hasSession || !draft.trim() || uploadingMedia}
                 >
                   <Send size={13} />
-                  <span>Enviar</span>
+                  <span>Send</span>
                 </button>
               )}
             </div>

@@ -35,7 +35,7 @@ export function TelemetryBar({
   const ctxPct = Math.min(100, Math.round((ctxUsed / Math.max(1, ctxLimit)) * 100));
 
   return (
-    <footer className="telemetry-bar" aria-label="Telemetria del sistema">
+    <footer className="telemetry-bar" aria-label="System telemetry">
       <div className="telemetry-items">
         <span className="telemetry-item">
           <Cpu size={12} style={{ color: 'var(--accent)' }} />
@@ -73,7 +73,7 @@ export function TelemetryBar({
 
         <span
           className="telemetry-item"
-          title={`Tokens acumulados en la sesion: ${(session?.total_prompt_tokens ?? 0).toLocaleString()}`}
+          title={`Cumulative tokens in the session: ${(session?.total_prompt_tokens ?? 0).toLocaleString()}`}
         >
           <Layers size={12} style={{ color: 'var(--violet)' }} />
           <span>
@@ -91,7 +91,7 @@ export function TelemetryBar({
             {telemetry.llama_is_processing && (
               <span className="pulse-dot" style={{ background: 'var(--amber)' }} />
             )}
-            <span>{telemetry.llama_is_processing ? 'GPU: Generando' : 'GPU: Lista'}</span>
+            <span>{telemetry.llama_is_processing ? 'GPU: Generating' : 'GPU: Ready'}</span>
           </span>
         )}
         {telemetry?.n_cpu_moe != null && (
@@ -103,7 +103,7 @@ export function TelemetryBar({
           className="telemetry-item"
           style={{ color: wsConnected ? 'var(--emerald)' : 'var(--text-muted)' }}
         >
-          WS {wsConnected ? 'Conectado' : 'Sin sesion'}
+          WS {wsConnected ? 'Connected' : 'No session'}
         </span>
       </div>
     </footer>

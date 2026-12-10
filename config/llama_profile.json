@@ -35,7 +35,7 @@
     "min_ram_avail_gb": 6.67,
     "prompt_tps": 51.21,
     "gen_tps": 54.85,
-    "log": "C:\\Users\\educa\\Documents\\qwen4\\logs\\calibrate_ncmoe_28.log"
+    "log": "logs/calibrate_ncmoe_28.log"
   },
   "calibration_all": [
     {

@@ -1,5 +1,7 @@
 # Informe Técnico de Viabilidad y Arquitectura: Agente Local Multimodal con Qwen 4 en Windows (RTX 5070 Ti)
 
+> Informe original de viabilidad. Para el estado actual y las mediciones de Fase 0, consulta el [informe técnico en inglés](../en/technical-report.md).
+
 > **Artículo original de referencia:** [Welcome Qwen 4: Cutting-edge intelligence on-device (Hugging Face Blog)](https://huggingface.co/blog/qwen4) *(diciembre de 2026)*  
 > **Repositorio oficial del modelo:** [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B)  
 > **Cuantizaciones GGUF dinámicas de referencia:** [`unsloth/Qwen4-35B-A3B-GGUF`](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF)

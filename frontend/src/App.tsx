@@ -82,7 +82,7 @@ export function App() {
     try {
       window.localStorage.setItem('qwen4_sound_enabled', String(soundEnabled));
     } catch {
-      // Ignorar si localStorage no esta disponible
+      // Ignore when localStorage is unavailable
     }
   }, [soundEnabled]);
 
@@ -91,7 +91,7 @@ export function App() {
       const data = await api.getTelemetry();
       setTelemetry(data);
     } catch {
-      // Silenciar fallo transitorio si el backend no responde aun
+      // Ignore a transient error while the backend is not yet responding
     }
   }, []);
 
@@ -125,7 +125,7 @@ export function App() {
         await loadSessionDetail(sessList[0].id);
       } else {
         const created = await api.createSession(project.id, {
-          title: 'Sesion inicial',
+          title: 'Initial session',
           mode: 'execute',
           reasoning_effort: 'low',
         });
@@ -136,7 +136,7 @@ export function App() {
     [loadSessionDetail],
   );
 
-  // Carga inicial de proyectos + polling de telemetria cada 2.5s
+  // Initial project load and telemetry polling every 2.5s
   useEffect(() => {
     void refreshTelemetry();
     const timer = window.setInterval(() => {
@@ -159,7 +159,7 @@ export function App() {
         }
       } catch (err) {
         if (mounted) {
-          setErrorMsg(err instanceof Error ? err.message : 'No se pudo conectar con el backend');
+          setErrorMsg(err instanceof Error ? err.message : 'Could not connect to the backend');
         }
       }
     }
@@ -169,7 +169,7 @@ export function App() {
     };
   }, [loadProjectWorkspace]);
 
-  // Conexion WebSocket reactiva con reconexion automatica por sesion activa
+  // Reactive WebSocket connection with automatic reconnection for the active session
   useEffect(() => {
     if (!activeSession?.id) {
       setWsConnected(false);
@@ -348,12 +348,12 @@ export function App() {
           case 'run_finished':
             if (ev.reason === 'max_iterations') {
               setErrorMsg(
-                'El agente alcanzo el limite de iteraciones del turno y se detuvo automaticamente. Puedes pedirle que continue desde aqui.',
+                'The agent reached the turn iteration limit and stopped automatically. You can ask it to continue from here.',
               );
               if (soundEnabledRef.current) playErrorTone();
             } else if (ev.reason === 'loop_detected') {
               setErrorMsg(
-                'Se detuvo automaticamente un bucle repetitivo de herramientas para evitar llamadas duplicadas.',
+                'A repeated tool-call loop was stopped automatically to avoid duplicate calls.',
               );
               if (soundEnabledRef.current) playErrorTone();
             } else if (soundEnabledRef.current) {
@@ -383,7 +383,7 @@ export function App() {
             setIsRunning(false);
             setRunStartedAt(null);
             setDraftingTools([]);
-            setErrorMsg(ev.detail ?? 'Error en la ejecucion del agente');
+            setErrorMsg(ev.detail ?? 'Agent execution error');
             void loadSessionDetail(sid);
             break;
           default:
@@ -419,7 +419,7 @@ export function App() {
   async function handleCreateSession() {
     if (!activeProject) return;
     const created = await api.createSession(activeProject.id, {
-      title: `Sesion ${sessions.length + 1}`,
+      title: `Session ${sessions.length + 1}`,
       mode,
       reasoning_effort: reasoningEffort,
     });
@@ -450,7 +450,7 @@ export function App() {
       }
       setPendingAttachments((prev) => [...prev, ...uploaded]);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Error subiendo archivo multimedia');
+      setErrorMsg(err instanceof Error ? err.message : 'Could not upload media file');
     } finally {
       setUploadingMedia(false);
     }
@@ -458,7 +458,7 @@ export function App() {
 
   function handleSendMessage(content: string) {
     if (!activeSession || !wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
-      setErrorMsg('WebSocket no conectado. Verifica que el backend FastAPI este corriendo.');
+      setErrorMsg('WebSocket disconnected. Check that the FastAPI backend is running.');
       return;
     }
     unlockAudio();
@@ -507,7 +507,7 @@ export function App() {
         }
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'No se pudo procesar la decision del diff');
+      setErrorMsg(err instanceof Error ? err.message : 'Could not process the diff decision');
     }
   }
 
@@ -520,7 +520,7 @@ export function App() {
         setTree(t.entries);
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'No se pudo revertir el diff');
+      setErrorMsg(err instanceof Error ? err.message : 'Could not revert the diff');
     }
   }
 
@@ -532,7 +532,7 @@ export function App() {
         setCommands((prev) => prev.map((c) => (c.id === approvalId ? updated : c)));
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'No se pudo ejecutar o rechazar el comando');
+      setErrorMsg(err instanceof Error ? err.message : 'Could not execute or reject the command');
     }
   }
 
@@ -551,11 +551,11 @@ export function App() {
 
   useEffect(() => {
     if (pendingCount > 0) {
-      document.title = `(${pendingCount}) Aprobacion pendiente · GraviQwen 4`;
+      document.title = `(${pendingCount}) Approval pending · GraviQwen 4`;
     } else if (isRunning) {
       document.title = 'Ejecutando... · GraviQwen 4';
     } else {
-      document.title = 'GraviQwen 4: Agente local';
+      document.title = 'GraviQwen 4: Local Agent';
     }
   }, [pendingCount, isRunning]);
 

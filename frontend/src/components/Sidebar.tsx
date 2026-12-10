@@ -42,7 +42,7 @@ export function Sidebar({
   const [tab, setTab] = useState<SidebarTab>('files');
 
   return (
-    <aside className="sidebar" aria-label="Explorador y sesiones">
+    <aside className="sidebar" aria-label="Explorer and sessions">
       <div className="tab-strip" role="tablist">
         <button
           type="button"
@@ -52,7 +52,7 @@ export function Sidebar({
           onClick={() => setTab('files')}
         >
           <FolderTree size={13} />
-          <span>Archivos</span>
+          <span>Files</span>
         </button>
         <button
           type="button"
@@ -62,7 +62,7 @@ export function Sidebar({
           onClick={() => setTab('sessions')}
         >
           <MessageSquare size={13} />
-          <span>Sesiones</span>
+          <span>Sessions</span>
         </button>
         <button
           type="button"
@@ -72,21 +72,21 @@ export function Sidebar({
           onClick={() => setTab('artifacts')}
         >
           <FileText size={13} />
-          <span>Planes</span>
+          <span>Plans</span>
         </button>
       </div>
 
       {tab === 'files' && (
         <>
           <div className="sidebar-toolbar">
-            <span>EXPLORADOR</span>
+            <span>EXPLORER</span>
             <button
               type="button"
               className="btn-secondary"
               style={{ padding: '2px 6px' }}
               onClick={onRefreshTree}
               disabled={!hasProject}
-              aria-label="Actualizar arbol de archivos"
+              aria-label="Refresh file tree"
             >
               <RefreshCw size={12} />
             </button>
@@ -94,11 +94,11 @@ export function Sidebar({
           <div className="sidebar-scroll">
             {!hasProject ? (
               <p style={{ color: 'var(--text-muted)', padding: '8px', fontSize: '12px' }}>
-                Abre una carpeta local para explorar archivos.
+                Open a local folder to browse files.
               </p>
             ) : tree.length === 0 ? (
               <p style={{ color: 'var(--text-muted)', padding: '8px', fontSize: '12px' }}>
-                Carpeta vacia.
+                Empty folder.
               </p>
             ) : (
               tree.map((entry) => (
@@ -128,7 +128,7 @@ export function Sidebar({
       {tab === 'sessions' && (
         <>
           <div className="sidebar-toolbar">
-            <span>HISTORIAL ({sessions.length})</span>
+            <span>HISTORY ({sessions.length})</span>
             <button
               type="button"
               className="btn-primary"
@@ -137,7 +137,7 @@ export function Sidebar({
               disabled={!hasProject}
             >
               <Plus size={12} />
-              <span>Nueva</span>
+              <span>New</span>
             </button>
           </div>
           <div className="sidebar-scroll">
@@ -162,12 +162,12 @@ export function Sidebar({
       {tab === 'artifacts' && (
         <>
           <div className="sidebar-toolbar">
-            <span>ARTEFACTOS ({artifacts.length})</span>
+            <span>ARTIFACTS ({artifacts.length})</span>
           </div>
           <div className="sidebar-scroll">
             {artifacts.length === 0 ? (
               <p style={{ color: 'var(--text-muted)', padding: '8px', fontSize: '12px' }}>
-                Los planes o informes guardados con save_artifact apareceran aqui.
+                Plans or reports saved with save_artifact will appear here.
               </p>
             ) : (
               artifacts.map((art) => (

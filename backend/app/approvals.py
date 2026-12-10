@@ -1,4 +1,4 @@
-"""Gestor asincrono de aprobaciones interactivas para diffs y comandos de terminal."""
+"""Asynchronous manager of interactive approvals for diffs and terminal commands."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import asyncio
 
 
 class ApprovalManager:
-    """Coordina futures pendientes entre el loop del agente y los endpoints de decision."""
+    """Coordinate pending futures between the agent loop and decision endpoints."""
 
     def __init__(self) -> None:
         self._pending: dict[str, asyncio.Future[bool]] = {}

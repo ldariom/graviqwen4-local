@@ -22,7 +22,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       const data = (await resp.json()) as { detail?: string };
       if (data.detail) msg = data.detail;
     } catch {
-      // Ignorar cuerpo no JSON
+      // Ignore a non-JSON response body
     }
     throw new Error(msg);
   }

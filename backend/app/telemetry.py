@@ -1,4 +1,4 @@
-"""Recoleccion de telemetria local: VRAM (nvidia-smi), RAM (psutil) y salud de llama-server."""
+"""Local telemetry collection: VRAM (nvidia-smi), RAM (psutil), and llama-server health."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def _query_nvidia_smi() -> tuple[int | None, int | None, int | None]:
 
 
 async def collect_telemetry(settings: Settings, llama_client: LlamaClient) -> TelemetryOut:
-    """Devuelve instantanea de hardware y estado de inferencia."""
+    """Return a snapshot of hardware and inference state."""
     health, slots, gpu_mem = await asyncio.gather(
         llama_client.health(),
         llama_client.slots_status(),

@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-Write-Host "=== Fase 0: Aprovisionamiento de entorno Qwen4 Local ==="
+Write-Host "=== Phase 0: Qwen4 Local environment setup ==="
 
 # 1. Verificar/instalar ripgrep (rg)
 $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path", "User")
@@ -10,12 +10,12 @@ if (-not $rgCmd -and -not (Test-Path $winGetRg)) {
     Write-Host "[1/3] Instalando ripgrep (BurntSushi.ripgrep.MSVC) via winget..."
     winget install --id BurntSushi.ripgrep.MSVC --exact --silent --accept-package-agreements --accept-source-agreements
     if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335189) {
-        throw "Error instalando ripgrep via winget (exit code $LASTEXITCODE)."
+        throw "Error installing ripgrep via winget (exit code $LASTEXITCODE)."
     }
     $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path", "User")
 } else {
     $rgLoc = if ($rgCmd) { $rgCmd.Source } else { $winGetRg }
-    Write-Host "[1/3] ripgrep ya disponible en: $rgLoc"
+    Write-Host "[1/3] ripgrep already available at: $rgLoc"
 }
 
 # 2. Descargar y extraer llama.cpp b12977 (Windows x64 CUDA 13.5 + cudart)
@@ -27,7 +27,7 @@ if (-not (Test-Path $llamaDir)) { New-Item -ItemType Directory -Path $llamaDir -
 if (-not (Test-Path $dlDir)) { New-Item -ItemType Directory -Path $dlDir -Force | Out-Null }
 
 if (-not (Test-Path $llamaServerExe)) {
-    Write-Host "[2/3] Descargando llama.cpp b12977 CUDA 13.5 + cudart desde GitHub..."
+    Write-Host "[2/3] Downloading llama.cpp b12977 CUDA 13.5 + cudart desde GitHub..."
     gh release download b12977 `
         --repo ggml-org/llama.cpp `
         -p "llama-b12977-bin-win-cuda-13.5-x64.zip" `
@@ -35,30 +35,30 @@ if (-not (Test-Path $llamaServerExe)) {
         -D $dlDir `
         --clobber
     if ($LASTEXITCODE -ne 0) {
-        throw "Error descargando llama.cpp b12977 con gh (exit code $LASTEXITCODE)."
+        throw "Error downloading llama.cpp b12977 with gh (exit code $LASTEXITCODE)."
     }
 
     $llamaZip = Join-Path $dlDir "llama-b12977-bin-win-cuda-13.5-x64.zip"
     $cudartZip = Join-Path $dlDir "cudart-llama-bin-win-cuda-13.5-x64.zip"
 
-    Write-Host "Extrayendo $llamaZip en $llamaDir..."
+    Write-Host "Extracting $llamaZip en $llamaDir..."
     Expand-Archive -Path $llamaZip -DestinationPath $llamaDir -Force
 
-    Write-Host "Extrayendo $cudartZip en $llamaDir..."
+    Write-Host "Extracting $cudartZip en $llamaDir..."
     Expand-Archive -Path $cudartZip -DestinationPath $llamaDir -Force
 
-    # Si Expand-Archive creo subcarpetas, subir los binarios/DLLs al directorio raiz C:\tools\llama.cpp
+    # If Expand-Archive created subfolders, move binaries/DLLs to the root directory C:\tools\llama.cpp
     if (-not (Test-Path $llamaServerExe)) {
         $foundServer = Get-ChildItem -Path $llamaDir -Filter "llama-server.exe" -Recurse | Select-Object -First 1
         if ($null -eq $foundServer) {
-            throw "No se encontro llama-server.exe tras extraer los archivos en $llamaDir."
+            throw "llama-server.exe was not found after extracting files to $llamaDir."
         }
         $nestedDir = $foundServer.Directory.FullName
-        Write-Host "Moviendo archivos desde subcarpeta $nestedDir hacia $llamaDir..."
+        Write-Host "Moving files from subfolder $nestedDir to $llamaDir..."
         Get-ChildItem -Path $nestedDir | Move-Item -Destination $llamaDir -Force
     }
 
-    # Verificar si hay DLLs de cudart en subcarpetas
+    # Check for cudart DLLs in subfolders
     $cudartTop = Get-ChildItem -Path $llamaDir -Filter "cudart64_*.dll" -File
     if ($cudartTop.Count -eq 0) {
         $nestedDlls = Get-ChildItem -Path $llamaDir -Filter "*.dll" -Recurse -File | Where-Object { $_.Directory.FullName -ne $llamaDir }
@@ -67,15 +67,15 @@ if (-not (Test-Path $llamaServerExe)) {
         }
     }
 } else {
-    Write-Host "[2/3] llama-server.exe ya existe en: $llamaServerExe"
+    Write-Host "[2/3] llama-server.exe already exists at: $llamaServerExe"
 }
 
 if (-not (Test-Path $llamaServerExe)) {
-    throw "Falta $llamaServerExe despues de la instalacion."
+    throw "Missing $llamaServerExe after installation."
 }
 $cudartCheck = Get-ChildItem -Path $llamaDir -Filter "cudart64_*.dll" -File
 if ($cudartCheck.Count -eq 0) {
-    throw "No se encontraron DLLs cudart64_*.dll en $llamaDir."
+    throw "No DLLs were found cudart64_*.dll en $llamaDir."
 }
 Write-Host "Verificado llama-server.exe y $($cudartCheck.Count) DLL(s) cudart64_*.dll en $llamaDir."
 
@@ -88,11 +88,11 @@ if (Test-Path $staleHfCache) {
     Remove-Item -Path $staleHfCache -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-Write-Host "[3/3] Descargando Qwen4-35B-A3B-UD-IQ3_XXS (2 shards) y mmproj-F16.gguf en $modelsDir..."
+Write-Host "[3/3] Downloading Qwen4-35B-A3B-UD-IQ3_XXS (2 shards) y mmproj-F16.gguf to $modelsDir..."
 $downloaderScript = Join-Path $PSScriptRoot "download_models.py"
 uv run --with httpx python $downloaderScript
 if ($LASTEXITCODE -ne 0) {
-    throw "Error ejecutando download_models.py (exit code $LASTEXITCODE)."
+    throw "Error running download_models.py (exit code $LASTEXITCODE)."
 }
 
-Write-Host "=== Aprovisionamiento completado correctamente ==="
+Write-Host "=== Setup completed successfully ==="
