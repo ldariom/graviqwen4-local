@@ -39,7 +39,7 @@ def test_process_image_resizes_4k_and_preserves_original_when_requested() -> Non
 
 def test_process_video_extracts_frames_with_ffmpeg(tmp_path: Path) -> None:
     ffmpeg_bin = resolve_ffmpeg_binary()
-    assert ffmpeg_bin is not None, "ffmpeg debe estar instalado"
+    assert ffmpeg_bin is not None, "ffmpeg must be installed"
 
     video_path = tmp_path / "sample.mp4"
     proc = subprocess.run(

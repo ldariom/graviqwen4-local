@@ -24,5 +24,5 @@ benchmarks/*.png
 data/
 .pytest_cache/
 
-# Perfil de llama-server calibrado para esta maquina (no versionar)
+# llama-server profile calibrated for this machine (do not track)
 config/llama_profile.local.json

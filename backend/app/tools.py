@@ -193,7 +193,7 @@ def is_readonly_command(command: str) -> bool:
 def _truncate(text: str, limit: int = MAX_TOOL_OUTPUT_CHARS) -> str:
     if len(text) <= limit:
         return text
-    return text[:limit] + f"\n...[salida truncada a {limit} caracteres]"
+    return text[:limit] + f"\n...[output truncated to {limit} characters]"
 
 
 def _unified_diff(rel_path: str, old: str, new: str) -> str:

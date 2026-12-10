@@ -21,7 +21,7 @@ def new_id() -> str:
 
 
 class Storage:
-    """Almacenamiento SQLite seguro frente a concurrencia asyncio + hilos."""
+    """SQLite storage safe under asyncio + thread concurrency."""
 
     def __init__(self, db_path: Path) -> None:
         self.db_path = db_path

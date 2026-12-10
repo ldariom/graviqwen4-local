@@ -51,7 +51,7 @@ def resolve_rg_binary() -> str | None:
 
 
 def resolve_ffmpeg_binary() -> str | None:
-    """Localiza ffmpeg.exe en PATH o en WinGet Links."""
+    """Locate ffmpeg.exe in PATH or WinGet Links."""
     found = shutil.which("ffmpeg")
     if found:
         return found

@@ -25,7 +25,7 @@ def main() -> int:
         width=10,
     )
 
-    # Anillo geometrico azul/violeta
+    # Blue/violet geometric ring
     ring_pad = 66
     draw.arc(
         [ring_pad, ring_pad, size - ring_pad, size - ring_pad],
@@ -42,7 +42,7 @@ def main() -> int:
         width=18,
     )
 
-    # Marca central "Q4"
+    # Central "Q4" mark
     font = None
     for font_path in (
         "C:/Windows/Fonts/segoeuib.ttf",
@@ -75,7 +75,7 @@ def main() -> int:
         format="ICO",
         sizes=[(256, 256), (128, 128), (64, 64), (48, 48), (32, 32), (16, 16)],
     )
-    print(f"Icono generado: {OUT_ICO}")
+    print(f"Icon generated: {OUT_ICO}")
     return 0
 
 

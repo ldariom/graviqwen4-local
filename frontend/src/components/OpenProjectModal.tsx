@@ -90,7 +90,7 @@ export function OpenProjectModal({
               className="text-input"
               value={pathInput}
               onChange={(e) => setPathInput(e.target.value)}
-              placeholder="E.g. C:\proyectos\mi_proyecto"
+              placeholder="E.g. C:\projects\my_project"
               aria-label="Local project path"
             />
             <button

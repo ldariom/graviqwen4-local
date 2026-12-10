@@ -10,7 +10,7 @@
 | **Stable VRAM under load (`-c 32768` + multimodal)** | ≤ 30.4 GB (of ~31.8 GB) | Loaded: `22.75 GB` · Vision peak: `23.14 GB` | PASS |
 | **Free RAM in the system** | ≥ 4.0 GB | Minimum free: `86.66 GB` | PASS |
 | **Generation speed (MTP ON)** | ≥ 15–20 tok/s | `210.62 tok/s` (prefill `4031.11 tok/s`) | PASS |
-| **Tool calling: valid call (`--jinja`, JSON + esquema)** | ≥ 95 % (≥ 19/20) | `20/20 (100.0 %)` | PASS |
+| **Tool calling: valid call (`--jinja`, JSON + schema)** | ≥ 95 % (≥ 19/20) | `20/20 (100.0 %)` | PASS |
 | **Tool calling: expected tool on first attempt** | ≥ 95 % (≥ 19/20) | `15/20 (75.0 %)` | FAIL |
 | **Multimodal vision (4K → 1280 px)** | Accurate reading of UI and traceback | `True` (`{'file_path': True, 'line_142': True, 'value_error': True, 'button_retry_sync': True}`) | PASS |
 

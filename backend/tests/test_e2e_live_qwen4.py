@@ -160,7 +160,7 @@ async def test_live_qwen4_agent_fixes_bug_runs_pytest_and_reads_4k_image(tmp_pat
             )
             assert turn1.status_code == 200, turn1.text
             fixed_code = (ws / "calc.py").read_text(encoding="utf-8")
-            assert "a + b" in fixed_code, f"calc.py no fue corregido: {fixed_code}"
+            assert "a + b" in fixed_code, f"calc.py was not fixed: {fixed_code}"
 
             # Verify that python -m pytest actually passed in the session
             detail = (await client.get(f"/api/sessions/{sess['id']}")).json()

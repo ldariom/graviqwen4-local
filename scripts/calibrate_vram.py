@@ -1,7 +1,7 @@
 """Calibrate the optimal --n-cpu-moe value for Qwen4-35B-A3B using available local GPU VRAM.
 
 Originally calibrated on RTX 5070 Ti (16 GB VRAM) with UD-IQ3_XXS; supports other quantizations
-y tarjetas mediante --variant, --ctx-size y --profile-out.
+and cards through --variant, --ctx-size, and --profile-out.
 """
 
 from __future__ import annotations
@@ -257,7 +257,7 @@ def main() -> int:
         print(f"ERROR: Does not exist: {LLAMA_SERVER_EXE}", file=sys.stderr)
         return 1
     if not model_path.exists() or not MMPROJ_PATH.exists():
-        print(f"ERROR: Missing GGUF files ({model_path}) o mmproj ({MMPROJ_PATH}).", file=sys.stderr)
+        print(f"ERROR: Missing GGUF files ({model_path}) or mmproj ({MMPROJ_PATH}).", file=sys.stderr)
         return 1
 
     baseline_gpu = query_gpu_memory()
@@ -341,8 +341,8 @@ def main() -> int:
     out_path: Path = args.profile_out
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(profile, indent=2), encoding="utf-8")
-    print(f"\nPerfil calibrado guardado en: {out_path}")
-    print(f"Seleccionado --n-cpu-moe {chosen['n_cpu_moe']} (free VRAM min: {chosen['min_vram_free_mib']} MiB, gen: {chosen['gen_tps']} tok/s)")
+    print(f"\nCalibrated profile saved to: {out_path}")
+    print(f"Selected --n-cpu-moe {chosen['n_cpu_moe']} (free VRAM min: {chosen['min_vram_free_mib']} MiB, gen: {chosen['gen_tps']} tok/s)")
     return 0
 
 

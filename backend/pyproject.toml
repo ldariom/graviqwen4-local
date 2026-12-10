@@ -1,7 +1,7 @@
 [project]
 name = "qwen4-local-backend"
 version = "0.1.0"
-description = "Orquestador mono-agente local estilo Antigravity para Qwen4-35B-A3B"
+description = "Antigravity-style local single-agent orchestrator for Qwen4-35B-A3B"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",

@@ -107,7 +107,7 @@ async def test_edit_write_diff_approval_and_revert(tmp_path: Path) -> None:
     assert res["ok"] is True
     assert target.read_text(encoding="utf-8") == "TIMEOUT = 30\n"
 
-    # Revertir restaura contenido original
+    # Reverting restores the original content
     reverted = revert_diff_on_disk(storage, ws, res["diff_id"])
     assert reverted["status"] == "reverted"
     assert target.read_text(encoding="utf-8") == "TIMEOUT = 10\n"
@@ -129,7 +129,7 @@ async def test_run_command_allowlist_and_approval(tmp_path: Path) -> None:
 
     ws, _st, _p, _s, approvals, events, ex = make_executor(tmp_path)
 
-    # Allowlist: se autoaprueba
+    # Allowlist: auto-approved
     ro = json.loads(await ex.execute("run_command", {"command": "python --version"}))
     assert ro["ok"] is True
     assert "Python" in (ro["stdout"] + ro["stderr"])
@@ -170,5 +170,5 @@ def test_clean_child_env_strips_backend_venv_and_exposes_system_pip(tmp_path: Pa
     assert cleaned.get("VIRTUAL_ENV", "").lower() != venv_lower
 
     code, out, err = execute_powershell_command(tmp_path, ".", "python -m pip --version", timeout_s=20)
-    assert code == 0, f"pip fallo: {err}"
+    assert code == 0, f"pip failed: {err}"
     assert "pip" in out.lower()

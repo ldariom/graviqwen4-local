@@ -80,12 +80,12 @@ class AgentOrchestrator:
                 blocks.append(
                     {
                         "type": "text",
-                        "text": f"[Video adjunto '{att['original_filename']}' - {len(frames)} fotogramas extraidos]",
+                        "text": f"[Attached video '{att['original_filename']}' - {len(frames)} frames extracted]",
                     }
                 )
             for frame in frames:
                 if att["kind"] == "video" and frame.get("label"):
-                    blocks.append({"type": "text", "text": f"[Fotograma {frame['label']}]"})
+                    blocks.append({"type": "text", "text": f"[Frame {frame['label']}]"})
                 blocks.append({"type": "image_url", "image_url": {"url": frame["data_url"]}})
         return blocks
 

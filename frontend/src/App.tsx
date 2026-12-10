@@ -553,7 +553,7 @@ export function App() {
     if (pendingCount > 0) {
       document.title = `(${pendingCount}) Approval pending · GraviQwen 4`;
     } else if (isRunning) {
-      document.title = 'Ejecutando... · GraviQwen 4';
+      document.title = 'Running... · GraviQwen 4';
     } else {
       document.title = 'GraviQwen 4: Local Agent';
     }

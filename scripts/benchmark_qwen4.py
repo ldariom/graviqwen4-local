@@ -44,7 +44,7 @@ TOOLS_SCHEMA = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "pattern": {"type": "string", "description": "Patron glob, ej. '**/*.py'."}
+                    "pattern": {"type": "string", "description": "Glob pattern, e.g. '**/*.py'."}
                 },
                 "required": ["pattern"],
             },
@@ -58,7 +58,7 @@ TOOLS_SCHEMA = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "query": {"type": "string", "description": "Texto o regex a buscar."},
+                    "query": {"type": "string", "description": "Text or regex to search for."},
                     "path": {"type": "string", "description": "Subfolder or file to search."},
                 },
                 "required": ["query"],
@@ -74,8 +74,8 @@ TOOLS_SCHEMA = [
                 "type": "object",
                 "properties": {
                     "path": {"type": "string", "description": "Relative file path."},
-                    "start_line": {"type": "integer", "description": "Linea inicial (1-based)."},
-                    "end_line": {"type": "integer", "description": "Linea final (inclusiva)."},
+                    "start_line": {"type": "integer", "description": "First line (1-based)."},
+                    "end_line": {"type": "integer", "description": "Last line (inclusive)."},
                 },
                 "required": ["path", "start_line", "end_line"],
             },
@@ -90,7 +90,7 @@ TOOLS_SCHEMA = [
                 "type": "object",
                 "properties": {
                     "path": {"type": "string", "description": "Relative file path."},
-                    "target": {"type": "string", "description": "Fragmento exacto actual."},
+                    "target": {"type": "string", "description": "Exact current fragment."},
                     "replacement": {"type": "string", "description": "Replacement fragment."},
                 },
                 "required": ["path", "target", "replacement"],
@@ -123,7 +123,7 @@ def query_gpu_name() -> str:
         ).strip()
         return out.splitlines()[0].strip()
     except (OSError, subprocess.SubprocessError, IndexError):
-        return "GPU desconocida"
+        return "Unknown GPU"
 
 
 def query_system_ram() -> dict[str, float]:
@@ -193,7 +193,7 @@ def start_llama(profile: dict[str, Any], ctx_size: int, mtp: bool, log_name: str
         while time.monotonic() < deadline:
             if proc.poll() is not None:
                 log_file.close()
-                raise RuntimeError(f"llama-server fallo al arrancar ({log_name}), codigo {proc.returncode}")
+                raise RuntimeError(f"llama-server failed to start ({log_name}), code {proc.returncode}")
             try:
                 r = client.get(url)
                 if r.status_code == 200:
@@ -229,7 +229,7 @@ def run_speed_test(client: httpx.Client, base_url: str, label: str) -> dict[str,
         "        self.notifier.send(order_id, total)\n"
         "        return {'order_id': order_id, 'total': total}\n\n"
     )
-    long_code = "\n".join(f"# Modulo {idx}\n" + code_chunk for idx in range(22))
+    long_code = "\n".join(f"# Module {idx}\n" + code_chunk for idx in range(22))
     prompt = (
         "Analyze the following Python code block and write a detailed technical list of "
         "5 improvements to architecture, error handling, typing, and concurrency with concrete examples.\n\n"
@@ -343,9 +343,9 @@ def validate_tool_call(tool_calls: list[dict[str, Any]], expected_names: set[str
             return False, False, f"Missing required parameter '{key}'"
         expected_type = props[key]["type"]
         if expected_type == "string" and not isinstance(args[key], str):
-            return False, False, f"Parametro '{key}' debe ser string"
+            return False, False, f"Parameter '{key}' must be a string"
         if expected_type == "integer" and not isinstance(args[key], int):
-            return False, False, f"Parametro '{key}' debe ser integer"
+            return False, False, f"Parameter '{key}' must be an integer"
     if name not in expected_names:
         return False, True, f"Unexpected tool: {name}({args}) (expected {expected_names})"
     return True, True, f"{name}({args})"

@@ -120,9 +120,9 @@ def create_app(
 
         home_dir = Path.home()
         quick_candidates = [
-            ("Documentos", home_dir / "Documents"),
-            ("Escritorio", home_dir / "Desktop"),
-            ("Inicio", home_dir),
+            ("Documents", home_dir / "Documents"),
+            ("Desktop", home_dir / "Desktop"),
+            ("Home", home_dir),
         ]
         quick_paths = [
             {"label": label, "path": str(p.resolve())}
@@ -250,7 +250,7 @@ def create_app(
     async def handle_diff_decision(diff_id: str, approved: bool) -> dict[str, Any]:
         diff = storage.get_diff(diff_id)
         if not diff:
-            raise HTTPException(status_code=404, detail="Diff no encontrado")
+            raise HTTPException(status_code=404, detail="Diff not found")
         resolved = approvals.resolve_diff(diff_id, approved)
         if resolved:
             return {"ok": True, "resolved_live": True, "decision": "approve" if approved else "reject"}
@@ -272,7 +272,7 @@ def create_app(
     async def handle_command_decision(approval_id: str, approved: bool) -> dict[str, Any]:
         item = storage.get_command_approval(approval_id)
         if not item:
-            raise HTTPException(status_code=404, detail="Aprobacion no encontrada")
+            raise HTTPException(status_code=404, detail="Approval not found")
         resolved = approvals.resolve_command(approval_id, approved)
         if resolved:
             return {"ok": True, "resolved_live": True, "decision": "approve" if approved else "reject"}
@@ -317,7 +317,7 @@ def create_app(
     def revert_diff(diff_id: str) -> dict[str, Any]:
         diff = storage.get_diff(diff_id)
         if not diff:
-            raise HTTPException(status_code=404, detail="Diff no encontrado")
+            raise HTTPException(status_code=404, detail="Diff not found")
         proj = storage.get_project(diff["project_id"])
         if not proj:
             raise HTTPException(status_code=404, detail="Project not found")
@@ -427,7 +427,7 @@ def create_app(
                 try:
                     msg = json.loads(raw)
                 except json.JSONDecodeError:
-                    await ws.send_json({"type": "error", "detail": "JSON invalido"})
+                    await ws.send_json({"type": "error", "detail": "Invalid JSON"})
                     continue
 
                 action = msg.get("action")

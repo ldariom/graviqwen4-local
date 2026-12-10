@@ -157,7 +157,7 @@ class LlamaClient:
                             if not in_inline_think:
                                 idx = combined.find("<think>")
                                 if idx == -1:
-                                    # Comprobar posible prefijo parcial de <think>
+                                    # Check for a possible partial <think> prefix
                                     if "<" in combined and "<think>".startswith(combined[combined.rfind("<") :]):
                                         cut = combined.rfind("<")
                                         text_out = combined[:cut]

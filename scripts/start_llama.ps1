@@ -66,5 +66,5 @@ if ($useMtp) {
 }
 
 Write-Host "Profile: $profilePath"
-Write-Host "Starting llama-server en http://${BindHost}:${Port} (ctx=$ContextSize, n-cpu-moe=$NCpuMoe, mtp=$useMtp)..."
+Write-Host "Starting llama-server at http://${BindHost}:${Port} (ctx=$ContextSize, n-cpu-moe=$NCpuMoe, mtp=$useMtp)..."
 & $llamaExe @argsList

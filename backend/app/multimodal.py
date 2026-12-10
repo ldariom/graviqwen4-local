@@ -89,7 +89,7 @@ def process_video(
             timeout=120,
         )
         if proc.returncode != 0:
-            raise RuntimeError(f"ffmpeg fallo extrayendo fotogramas: {proc.stderr.strip()}")
+            raise RuntimeError(f"ffmpeg failed to extract frames: {proc.stderr.strip()}")
 
         all_frames = sorted(Path(tmp_dir).glob("frame_*.jpg"))
         if not all_frames:
@@ -106,7 +106,7 @@ def process_video(
             raw = frame_file.read_bytes()
             with Image.open(io.BytesIO(raw)) as fim:
                 fw, fh = fim.size
-            # Estimar marca de tiempo aproximada segun indice original
+            # Estimate an approximate timestamp from the original index
             orig_idx = all_frames.index(frame_file)
             ts_sec = round(orig_idx / safe_fps, 2)
             b64 = base64.b64encode(raw).decode("ascii")

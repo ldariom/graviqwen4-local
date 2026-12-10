@@ -210,7 +210,7 @@ def test_plan_mode_blocks_writes_and_allows_artifacts(tmp_path: Path) -> None:
 
 
 def test_auto_compaction_triggers_at_threshold(tmp_path: Path) -> None:
-    # ctx_size=100 -> umbral 75 tokens; 5 turnos (>8 mensajes) activan compactacion preservando el turno activo
+    # ctx_size=100 -> 75-token threshold; 5 turns (>8 messages) trigger compaction while preserving the active turn
     fake = FakeLlamaClient(
         [
             [{"type": "done", "result": StreamResult(content="r1", usage={"prompt_tokens": 20, "completion_tokens": 5})}],
@@ -218,9 +218,9 @@ def test_auto_compaction_triggers_at_threshold(tmp_path: Path) -> None:
             [{"type": "done", "result": StreamResult(content="r3", usage={"prompt_tokens": 50, "completion_tokens": 5})}],
             [{"type": "done", "result": StreamResult(content="r4", usage={"prompt_tokens": 65, "completion_tokens": 5})}],
             [{"type": "done", "result": StreamResult(content="r5", usage={"prompt_tokens": 82, "completion_tokens": 5})}],
-            # Llamada automatica de resumen de compactacion
+            # Automatic compaction summary call
             [{"type": "done", "result": StreamResult(content="Compact summary of decisions.", usage={"prompt_tokens": 40, "completion_tokens": 10})}],
-            # Turno posterior a la compactacion: debe incluir el mensaje de usuario activo
+            # Turn after compaction: it must include the active user message
             [{"type": "done", "result": StreamResult(content="r6", usage={"prompt_tokens": 50, "completion_tokens": 5})}],
         ]
     )

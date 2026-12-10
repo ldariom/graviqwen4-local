@@ -68,7 +68,7 @@ def download_file(rel_path: str, hf_url: str, expected_bytes: int) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
 
     if dest.exists() and dest.stat().st_size == expected_bytes:
-        print(f"SKIP (tamano exacto verificado, {expected_bytes / (1024**3):.2f} GB): {dest}", flush=True)
+        print(f"SKIP (exact size verified, {expected_bytes / (1024**3):.2f} GB): {dest}", flush=True)
         return
 
     part_path = Path(f"{dest}.part")
@@ -89,7 +89,7 @@ def download_file(rel_path: str, hf_url: str, expected_bytes: int) -> None:
         full_chunks = min(total_chunks - 1, existing_size // CHUNK_SIZE)
         if full_chunks > 0:
             completed = set(range(full_chunks))
-            print(f"SEED: Reusing {full_chunks} chunks enteros ({full_chunks * 32} MiB) de {part_path.name}", flush=True)
+            print(f"SEED: Reusing {full_chunks} complete chunks ({full_chunks * 32} MiB) from {part_path.name}", flush=True)
 
     # Preallocate destination .part file
     mode = "r+b" if part_path.exists() else "wb"
@@ -108,7 +108,7 @@ def download_file(rel_path: str, hf_url: str, expected_bytes: int) -> None:
 
     print(
         f"DOWNLOADING: {rel_path} ({expected_bytes / (1024**3):.2f} GB, "
-        f"{len(pending)}/{total_chunks} chunks pendientes, {MAX_WORKERS} hilos)...",
+        f"{len(pending)}/{total_chunks} chunks pending, {MAX_WORKERS} threads)...",
         flush=True,
     )
 
@@ -154,21 +154,21 @@ def download_file(rel_path: str, hf_url: str, expected_bytes: int) -> None:
                     ) as resp:
                         if resp.status_code in (403, 410):
                             force_refresh = True
-                            raise RuntimeError(f"HTTP {resp.status_code} (URL caducada)")
+                            raise RuntimeError(f"HTTP {resp.status_code} (expired URL)")
                         if resp.status_code == 429:
                             force_refresh = True
                             raise RuntimeError("HTTP 429 Too Many Requests")
                         if resp.status_code not in (200, 206):
-                            raise RuntimeError(f"HTTP inesperado {resp.status_code}")
+                            raise RuntimeError(f"Unexpected HTTP status {resp.status_code}")
 
                         buf = bytearray()
                         for piece in resp.iter_bytes(chunk_size=1024 * 1024):
                             buf.extend(piece)
 
                         if resp.status_code == 200 and len(buf) != expected_len:
-                            raise RuntimeError(f"Servidor ignoro Range (len={len(buf)})")
+                            raise RuntimeError(f"Server ignored Range (len={len(buf)})")
                         if len(buf) != expected_len:
-                            raise RuntimeError(f"Chunk {idx} incompleto: {len(buf)} != {expected_len}")
+                            raise RuntimeError(f"Chunk {idx} incomplete: {len(buf)} != {expected_len}")
 
                 with file_lock:
                     with part_path.open("r+b") as f:
@@ -178,12 +178,12 @@ def download_file(rel_path: str, hf_url: str, expected_bytes: int) -> None:
                 return idx
             except Exception as exc:
                 if attempt == MAX_RETRIES:
-                    raise RuntimeError(f"Fallo definitivo chunk {idx} tras {MAX_RETRIES} intentos: {exc}") from exc
+                    raise RuntimeError(f"Chunk {idx} failed permanently after {MAX_RETRIES} attempts: {exc}") from exc
                 wait_s = min(20.0, 1.2 * (1.5 ** min(attempt, 6)))
                 if "429" in str(exc):
                     wait_s = min(30.0, 3.0 * attempt)
                 time.sleep(wait_s)
-        raise RuntimeError(f"Fallo chunk {idx}")
+        raise RuntimeError(f"Chunk {idx} failed")
 
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         futures = {pool.submit(fetch_chunk, idx): idx for idx in pending}
@@ -217,7 +217,7 @@ def download_file(rel_path: str, hf_url: str, expected_bytes: int) -> None:
         dest.unlink()
     part_path.rename(dest)
     total_s = time.monotonic() - t_start
-    print(f"DONE: {dest} ({actual_size} bytes en {total_s:.1f} s)", flush=True)
+    print(f"DONE: {dest} ({actual_size} bytes in {total_s:.1f} s)", flush=True)
 
 
 def main() -> int:

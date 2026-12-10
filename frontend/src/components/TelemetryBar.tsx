@@ -51,7 +51,7 @@ export function TelemetryBar({
         <span className="telemetry-item">
           <HardDrive size={12} style={{ color: 'var(--emerald)' }} />
           <span>
-            RAM {ramUsed}/{ramTotal} GB ({ramAvail} libre)
+            RAM {ramUsed}/{ramTotal} GB ({ramAvail} free)
           </span>
           <span className="meter">
             <span

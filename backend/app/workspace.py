@@ -44,7 +44,7 @@ def resolve_safe_path(root: Path, rel_or_subpath: str) -> Path:
     # Check both normalized and resolved paths (symlinks / junctions)
     joined = Path(os.path.normpath(str(resolved_root / candidate)))
     if not joined.is_relative_to(resolved_root):
-        raise WorkspaceSecurityError(f"Path traversal detectado: {raw}")
+        raise WorkspaceSecurityError(f"Path traversal detected: {raw}")
 
     resolved_target = joined.resolve()
     if not resolved_target.is_relative_to(resolved_root):
@@ -95,7 +95,7 @@ def read_project_rules(root: Path, max_chars: int = 6000) -> str:
     try:
         text = agents_file.read_text(encoding="utf-8", errors="replace").strip()
         if len(text) > max_chars:
-            text = text[:max_chars] + "\n...[AGENTS.md truncado]"
+            text = text[:max_chars] + "\n...[AGENTS.md truncated]"
         return text
     except OSError:
         return ""
